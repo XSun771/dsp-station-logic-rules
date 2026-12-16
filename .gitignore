@@ -1,0 +1,21 @@
+# Build outputs
+bin/
+obj/
+dist/
+release/
+
+# Visual Studio / IDE
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Local test data and packages
+testdata/
+*.nupkg
+*.snupkg
+
+# OS files
+Thumbs.db
+.DS_Store
