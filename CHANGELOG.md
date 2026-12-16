@@ -5,6 +5,19 @@ All notable changes to Station Logic Rules are documented here.
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-17
+
+### 中文
+
+- 修复文本输入框被内部文本组件拦截鼠标点击、无法获得焦点的问题；
+  规则名称、条件阈值和设置页检查间隔输入框均受影响。
+
+### English
+
+- Fixed text input fields being unable to receive pointer clicks/focus because the
+  inner text graphic intercepted raycasts. This affected the rule name, condition
+  threshold and settings check-interval fields.
+
 ## [1.0.0] - 2026-12-17
 
 ### 中文
