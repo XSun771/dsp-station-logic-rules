@@ -156,7 +156,9 @@ namespace StationLogicRules
             text.rectTransform.offsetMax = new Vector2(-8f, -2f);
             text.horizontalOverflow = HorizontalWrapMode.Overflow;
             text.supportRichText = false;
-            text.raycastTarget = true;
+            // The child text covers the entire field. If it receives raycasts it
+            // intercepts pointer events and the InputField never gains focus.
+            text.raycastTarget = false;
 
             Text placeholder = CreateText(rt, "Placeholder", "", fontSize, TextAnchor.MiddleLeft);
             placeholder.color = new Color(0.55f, 0.65f, 0.65f, 0.55f);
