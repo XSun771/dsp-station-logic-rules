@@ -9,7 +9,7 @@ Branch guide / 分支协作说明: [CONTRIBUTING.md](CONTRIBUTING.md)
 Current long-lived branches / 当前长期分支:
 
 - `main` — stable and release-ready / 稳定分支（默认）
-- `developer` — integration branch for ongoing work / 集成分支
+- `develop` — integration branch for ongoing work / 集成分支
 - `release/v1.0.0` — release stabilization branch prepared for the future v1.0.0 / 为 v1.0.0 准备的发布稳定分支
 
 All three branches currently carry the v0.1.0 baseline. The release branch stays
@@ -247,9 +247,8 @@ LICENSE               MIT 许可证
 分支用途摘要：
 
 - `main`：稳定分支和 GitHub 默认分支；保存经过验证的版本。日常功能不要直接提交到这里。
-- `developer`：集成分支；从它切出 `feature/*`，开发完成后通过 Pull Request 合并回来。
-- `release/v1.0.0`：为 v1.0.0 准备的发布稳定分支；只接收发布阻塞修复、文档和版本相关改动，验证后合并到 `main` 并回并 `developer`。
-- `hotfix/<version>` 从 `main` 切出，用于已发布版本的紧急修复，之后同时合并回 `main` 和 `developer`。
+- `develop`：集成分支；新功能可从它切出 `feature/*`，开发完成后通过 Pull Request 合并回来；小型修复和文档也可以直接合并到 `develop`。
+- `release/v1.0.0`：为 v1.0.0 准备的发布稳定分支；只接收发布阻塞修复、文档和版本相关改动，验证后合并到 `main` 并回并 `develop`。
 
 目前三个长期分支都包含 v0.1.0 基线；`release/v1.0.0` 暂未做版本号提升，也尚未创建 tag 或 GitHub Release。完整的命令示例、发布步骤、提交约定和 PR 要求见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
@@ -514,9 +513,8 @@ LICENSE               MIT license
 Branch summary:
 
 - `main`: stable branch and GitHub default; holds validated versions. Avoid direct day-to-day feature commits.
-- `developer`: integration branch; cut `feature/*` from it and merge back through a Pull Request.
-- `release/v1.0.0`: release stabilization branch prepared for v1.0.0; accepts release-blocking fixes, documentation and version work, then merges into `main` and back into `developer`.
-- `hotfix/<version>` is cut from `main` for urgent fixes to a released version and merged back into both `main` and `developer`.
+- `develop`: integration branch; new features may use `feature/*` branches and merge back through a Pull Request; small fixes and documentation can go directly into `develop`.
+- `release/v1.0.0`: release stabilization branch prepared for v1.0.0; accepts release-blocking fixes, documentation and version work, then merges into `main` and back into `develop`.
 
 All three long-lived branches currently contain the v0.1.0 baseline. No version
 bump, tag, or GitHub Release has been created for `release/v1.0.0` yet. See

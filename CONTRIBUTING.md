@@ -18,7 +18,7 @@ v0.1.0 基线开始：
 | 分支 | 当前用途 |
 | --- | --- |
 | `main` | 稳定分支，也是 GitHub 默认分支；保存已通过验证的代码和文档 |
-| `developer` | 集成分支；后续功能开发、重构和集成测试在这里汇合 |
+| `develop` | 集成分支；后续功能开发、重构和集成测试在这里汇合 |
 | `release/v1.0.0` | 为将来的 v1.0.0 预留的发布稳定分支；当前保存 v0.1.0 代码基线 |
 
 > 当前没有创建 GitHub Release 或 tag；`release/v1.0.0` 目前只是准备好并包含
@@ -32,43 +32,43 @@ v0.1.0 基线开始：
 - 始终保持可安装、可构建、经过验证的版本；
 - 默认分支；
 - 不接受日常功能开发或重构的直接提交；
-- 只通过 `release/vX.Y.Z`、`hotfix/*` 或经过审查的修正合并更新；
+- 只通过 `release/vX.Y.Z` 或经过审查的修正合并更新；
 - 合并到 `main` 的代码应已通过构建和至少一次游戏内验证（涉及界面/运行时变更时）。
 
-#### `developer`：集成分支
+#### `develop`：集成分支
 
 - 作为下一个版本的开发集成分支；
 - 所有功能开发从它切出 `feature/*` 分支，开发完成后通过 Pull Request 合并回来；
 - 允许不断合并较小的功能提交；
 - 合并前至少确保仓库可以构建；涉及游戏行为时再验证；
-- 当准备开始某个正式版本发布时，从最新的 `developer` 切出
+- 当准备开始某个正式版本发布时，从最新的 `develop` 切出
   `release/vX.Y.Z`。
 
 #### `release/v1.0.0`：发布稳定分支
 
-- 从最新 `developer` 切出，用于 v1.0.0 的发布稳定工作；
+- 从最新 `develop` 切出，用于 v1.0.0 的发布稳定工作；
 - 只接受发布阻塞修复、文档修正和版本号/CHANGELOG 更新；
-- 不加入新的功能需求；需要新功能的改动应回到 `developer`；
-- 发布验证完成后，合并到 `main`，再合并回 `developer`，避免后续版本丢失
+- 不加入新的功能需求；需要新功能的改动应回到 `develop`；
+- 发布验证完成后，合并到 `main`，再合并回 `develop`，避免后续版本丢失
   发布分支上的修复；
 - 发布分支本身可以保留用于追溯，也可以在正式发布后归档。
 
-#### 临时分支
+#### 功能分支（可选）
 
 | 分支模式 | 从哪里切出 | 合并到哪里 | 用途 |
 | --- | --- | --- | --- |
-| `feature/<topic>` | `developer` | `developer` | 新功能、界面改动、重构 |
-| `fix/<topic>` | `developer` 或对应 `release/vX.Y.Z` | 同源分支 | 非紧急修复 |
-| `hotfix/<version>` | `main` | `main` 和 `developer` | 已发布版本的紧急修复 |
-| `docs/<topic>` | 目标分支 | 目标分支 | 文档整理 |
+| `feature/<topic>` | `develop` | `develop` | 新功能、界面改动、重构 |
+
+简单的修复和文档修改可以直接提交到对应的 `develop` 或 `release/vX.Y.Z` 分支，
+不需要额外建立分支。
 
 ### 日常工作流
 
 以新功能为例：
 
 ```powershell
-git switch developer
-git pull --ff-only origin developer
+git switch develop
+git pull --ff-only origin develop
 git switch -c feature/my-new-rule-option
 
 # 编辑 src/ 下的代码、文档
@@ -80,21 +80,21 @@ git commit -m "feat: add my new rule option"
 git push -u origin feature/my-new-rule-option
 ```
 
-然后在 GitHub 上向 `developer` 提交 Pull Request。
+然后在 GitHub 上向 `develop` 提交 Pull Request。
 
 ### 发布工作流（未来版本）
 
-1. 从最新的 `developer` 创建发布分支，例如 `release/v1.0.0`。
+1. 从最新的 `develop` 创建发布分支，例如 `release/v1.0.0`。
 2. 在该分支更新版本号（`src/ModConfig.cs` 的 `ModInfo.VERSION`、
    `manifest.json`、`README.md`）、更新 `CHANGELOG.md`。
-3. 只做发布阻塞修复；每个修复都合并回 `developer`，避免遗漏。
+3. 只做发布阻塞修复；每个修复都合并回 `develop`，避免遗漏。
 4. 完成构建和验证后，将发布分支合并到 `main`。
-5. 在 `main` 上创建版本 tag（例如 `v1.0.0`），再合并回 `developer`。
+5. 在 `main` 上创建版本 tag（例如 `v1.0.0`），再合并回 `develop`。
 6. 发布产物由维护者根据 `main` 上构建；本仓库不要求提交 DLL/zip。
 
 ```powershell
-git switch developer
-git pull --ff-only origin developer
+git switch develop
+git pull --ff-only origin develop
 git switch -c release/v1.0.0
 # 版本号、CHANGELOG、文档
 git commit -m "chore(release): prepare v1.0.0"
@@ -107,9 +107,9 @@ git merge --no-ff release/v1.0.0
 git tag -a v1.0.0 -m "Station Logic Rules v1.0.0"
 git push origin main --tags
 
-git switch developer
+git switch develop
 git merge --no-ff release/v1.0.0
-git push origin developer
+git push origin develop
 ```
 
 ### 提交与 PR 约定
@@ -146,7 +146,7 @@ all three long-lived branches currently start from that same v0.1.0 baseline:
 | Branch | Purpose |
 | --- | --- |
 | `main` | Stable branch and GitHub default; contains validated code and docs |
-| `developer` | Integration branch where feature work and refactors merge |
+| `develop` | Integration branch where feature work and refactors merge |
 | `release/v1.0.0` | Stabilization branch reserved for the future v1.0.0 release; currently holds the v0.1.0 code baseline |
 
 > No GitHub Release or tag has been created yet. `release/v1.0.0` is prepared
@@ -160,44 +160,44 @@ all three long-lived branches currently start from that same v0.1.0 baseline:
 - Always stays installable, buildable and validated;
 - GitHub default branch;
 - No day-to-day feature work or refactors directly on it;
-- Updated only by merging `release/vX.Y.Z`, `hotfix/*`, or reviewed fixes;
+- Updated only by merging `release/vX.Y.Z` or reviewed fixes;
 - Runtime/UI changes merged here should have been built and verified in-game at
   least once.
 
-#### `developer`: integration branch
+#### `develop`: integration branch
 
 - Integration target for the next version;
 - Create `feature/*` branches from it and merge them back via Pull Request;
 - Small feature commits may land frequently;
 - It should remain buildable; verify gameplay behavior when relevant;
-- When starting a version release, cut `release/vX.Y.Z` from current `developer`.
+- When starting a version release, cut `release/vX.Y.Z` from current `develop`.
 
 #### `release/v1.0.0`: release stabilization branch
 
-- Cut from the latest `developer` for v1.0.0 stabilization;
+- Cut from the latest `develop` for v1.0.0 stabilization;
 - Accepts release-blocking fixes, documentation fixes and version/CHANGELOG
   updates only;
-- No new feature work; new features go back to `developer`;
-- After verification, merge into `main`, then back into `developer` so fixes are
+- No new feature work; new features go back to `develop`;
+- After verification, merge into `main`, then back into `develop` so fixes are
   not lost to future versions;
 - The branch may be retained for history or archived after the release.
 
-#### Temporary branch names
+#### Optional feature branches
 
 | Pattern | Cut from | Merge into | Purpose |
 | --- | --- | --- | --- |
-| `feature/<topic>` | `developer` | `developer` | Features, UI changes, refactors |
-| `fix/<topic>` | `developer` or matching `release/vX.Y.Z` | Same branch series | Non-urgent fixes |
-| `hotfix/<version>` | `main` | `main` and `developer` | Urgent fixes to a released version |
-| `docs/<topic>` | Target branch | Target branch | Documentation work |
+| `feature/<topic>` | `develop` | `develop` | Features, UI changes, refactors |
+
+For simple fixes and documentation, commit directly to the relevant `develop` or
+`release/vX.Y.Z` branch; no extra branch is needed.
 
 ### Daily workflow
 
 Example feature workflow:
 
 ```powershell
-git switch developer
-git pull --ff-only origin developer
+git switch develop
+git pull --ff-only origin develop
 git switch -c feature/my-new-rule-option
 
 # edit code/docs under src/
@@ -209,22 +209,22 @@ git commit -m "feat: add my new rule option"
 git push -u origin feature/my-new-rule-option
 ```
 
-Then open a Pull Request into `developer` on GitHub.
+Then open a Pull Request into `develop` on GitHub.
 
 ### Release workflow (future version)
 
-1. Create a release branch from the latest `developer`, e.g. `release/v1.0.0`.
+1. Create a release branch from the latest `develop`, e.g. `release/v1.0.0`.
 2. Bump the version in `src/ModConfig.cs` (`ModInfo.VERSION`), `manifest.json` and
    `README.md`; update `CHANGELOG.md`.
-3. Only release-blocking fixes; merge each fix back into `developer`.
+3. Only release-blocking fixes; merge each fix back into `develop`.
 4. Build and validate, then merge the release branch into `main`.
-5. Tag `v1.0.0` on `main`, then merge `main`/`release` back into `developer`.
+5. Tag `v1.0.0` on `main`, then merge `main`/`release` back into `develop`.
 6. Release artifacts are built by the maintainer from `main`; this repository does
    not require committed DLLs/zips.
 
 ```powershell
-git switch developer
-git pull --ff-only origin developer
+git switch develop
+git pull --ff-only origin develop
 git switch -c release/v1.0.0
 # version, CHANGELOG and docs
 git commit -m "chore(release): prepare v1.0.0"
@@ -237,9 +237,9 @@ git merge --no-ff release/v1.0.0
 git tag -a v1.0.0 -m "Station Logic Rules v1.0.0"
 git push origin main --tags
 
-git switch developer
+git switch develop
 git merge --no-ff release/v1.0.0
-git push origin developer
+git push origin develop
 ```
 
 ### Commit and PR conventions
