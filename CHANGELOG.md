@@ -11,12 +11,16 @@ All notable changes to Station Logic Rules are documented here.
 
 - 修复文本输入框被内部文本组件拦截鼠标点击、无法获得焦点的问题；
   规则名称、条件阈值和设置页检查间隔输入框均受影响。
+- 修复输入框获得焦点时按 Esc 会关闭整个规则窗口的问题；Esc 会先结束编辑，
+  窗口保持打开。
 
 ### English
 
 - Fixed text input fields being unable to receive pointer clicks/focus because the
   inner text graphic intercepted raycasts. This affected the rule name, condition
   threshold and settings check-interval fields.
+- Fixed Esc closing the whole rule window while a text field had focus; Esc now
+  ends the edit first and keeps the window open.
 
 ## [1.0.0] - 2026-12-17
 

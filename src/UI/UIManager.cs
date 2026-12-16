@@ -33,6 +33,7 @@ namespace StationLogicRules
         // Native item picker handling
         private bool hiddenForItemPicker;
         private Action<ItemProto> itemPickerCallback;
+        private bool inputFieldWasFocused;
 
         // Hotkey capture
         private bool capturingHotkey;
@@ -226,6 +227,7 @@ namespace StationLogicRules
         {
             if (!initialized) return;
             ClosePickers();
+            inputFieldWasFocused = false;
             visible = false;
             if (canvasGo != null) canvasGo.SetActive(false);
         }
@@ -238,13 +240,24 @@ namespace StationLogicRules
         public void HandleHotkey()
         {
             if (!initialized) return;
-            if (capturingHotkey || hiddenForItemPicker) return;
-            if (Input.GetKeyDown(KeyCode.Escape) && visible && !IsInputFieldFocused() && !IsItemPickerOpen())
+            if (capturingHotkey) return;
+            if (hiddenForItemPicker)
+            {
+                inputFieldWasFocused = false;
+                return;
+            }
+
+            bool fieldFocused = visible && IsInputFieldFocused();
+            // Unity's InputField consumes Esc and clears focus before our update can
+            // observe it. Remember focus from the previous frame so that the Esc
+            // which ends text editing does not close the whole window.
+            if (Input.GetKeyDown(KeyCode.Escape) && visible && !fieldFocused && !inputFieldWasFocused && !IsItemPickerOpen())
             {
                 Hide();
                 return;
             }
-            if (IsInputFieldFocused() || IsItemPickerOpen()) return;
+            inputFieldWasFocused = fieldFocused;
+            if (fieldFocused || IsItemPickerOpen()) return;
             if (stationPickerOverlay != null && stationPickerOverlay.activeSelf) return;
             try
             {
