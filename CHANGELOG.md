@@ -5,7 +5,7 @@ All notable changes to Station Logic Rules are documented here.
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-12-17
+## [1.0.0] - 2026-12-17
 
 ### 中文
 

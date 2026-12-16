@@ -1,6 +1,6 @@
 {
   "name": "StationLogicRules",
-  "version_number": "0.1.0",
+  "version_number": "1.0.0",
   "website_url": "https://github.com/XSun771/dsp-station-logic-rules",
   "description": "Rule-based local/remote logistics mode control for PLS/ILS. 按条件自动设置行星/星际物流塔的供应、需求、仓储模式。",
   "dependencies": [

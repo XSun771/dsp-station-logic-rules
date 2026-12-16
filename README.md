@@ -1,6 +1,6 @@
 # Station Logic Rules / 物流塔条件规则
 
-Version **0.1.0** · GUID `top.valiantxaiver.stationlogicrules`
+Version **1.0.0** · GUID `top.valiantxaiver.stationlogicrules`
 
 Repository: <https://github.com/XSun771/dsp-station-logic-rules>
 
@@ -10,14 +10,13 @@ Current long-lived branches / 当前长期分支:
 
 - `main` — stable and release-ready / 稳定分支（默认）
 - `develop` — integration branch for ongoing work / 集成分支
-- `release/v1.0.0` — release stabilization branch prepared for the future v1.0.0 / 为 v1.0.0 准备的发布稳定分支
+- `release/v1.0.0` — release stabilization branch for v1.0.0 / v1.0.0 发布稳定分支
 
-All three branches currently carry the v0.1.0 baseline. The release branch stays
-at v0.1.0 until version work for v1.0.0 begins. See `CONTRIBUTING.md` for the full
-branch workflow.
+All three branches currently carry v1.0.0. No tag or GitHub Release has been
+created yet. See `CONTRIBUTING.md` for the full branch workflow.
 
-目前三个长期分支都基于 v0.1.0 基线；在真正开始 v1.0.0 版本工作前，
-`release/v1.0.0` 保持 v0.1.0 版本号。完整协作流程见 `CONTRIBUTING.md`。
+目前三个长期分支统一为 v1.0.0；尚未创建 tag 或 GitHub Release。完整协作流程见
+`CONTRIBUTING.md`。
 
 A BepInEx 5 mod for Dyson Sphere Program that lets you write conditional rules for
 Planetary Logistics Stations (PLS) and Interstellar Logistics Stations (ILS).
@@ -248,9 +247,9 @@ LICENSE               MIT 许可证
 
 - `main`：稳定分支和 GitHub 默认分支；保存经过验证的版本。日常功能不要直接提交到这里。
 - `develop`：集成分支；新功能可从它切出 `feature/*`，开发完成后通过 Pull Request 合并回来；小型修复和文档也可以直接合并到 `develop`。
-- `release/v1.0.0`：为 v1.0.0 准备的发布稳定分支；只接收发布阻塞修复、文档和版本相关改动，验证后合并到 `main` 并回并 `develop`。
+- `release/v1.0.0`：v1.0.0 的发布稳定分支；只接收发布阻塞修复、文档和版本相关改动，验证后合并到 `main` 并回并 `develop`。
 
-目前三个长期分支都包含 v0.1.0 基线；`release/v1.0.0` 暂未做版本号提升，也尚未创建 tag 或 GitHub Release。完整的命令示例、发布步骤、提交约定和 PR 要求见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+目前三个长期分支统一为 v1.0.0；尚未创建 tag 或 GitHub Release。完整的命令示例、发布步骤、提交约定和 PR 要求见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ### 构建
 
@@ -514,12 +513,11 @@ Branch summary:
 
 - `main`: stable branch and GitHub default; holds validated versions. Avoid direct day-to-day feature commits.
 - `develop`: integration branch; new features may use `feature/*` branches and merge back through a Pull Request; small fixes and documentation can go directly into `develop`.
-- `release/v1.0.0`: release stabilization branch prepared for v1.0.0; accepts release-blocking fixes, documentation and version work, then merges into `main` and back into `develop`.
+- `release/v1.0.0`: release stabilization branch for v1.0.0; accepts release-blocking fixes, documentation and version work, then merges into `main` and back into `develop`.
 
-All three long-lived branches currently contain the v0.1.0 baseline. No version
-bump, tag, or GitHub Release has been created for `release/v1.0.0` yet. See
-[CONTRIBUTING.md](CONTRIBUTING.md) for command examples, release steps, commit
-conventions and PR requirements.
+All three long-lived branches currently carry v1.0.0. No tag or GitHub Release has
+been created yet. See [CONTRIBUTING.md](CONTRIBUTING.md) for command examples,
+release steps, commit conventions and PR requirements.
 
 ### Building
 

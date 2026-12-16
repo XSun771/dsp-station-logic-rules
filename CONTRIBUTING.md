@@ -12,18 +12,16 @@ This file explains the branch model, development flow, and merge rules for
 
 ### 当前分支状态
 
-创建分支时的基线是 **v0.1.0**。按照项目决定，目前三个长期分支都从同一个
-v0.1.0 基线开始：
+当前三个长期分支统一为 **v1.0.0**：
 
 | 分支 | 当前用途 |
 | --- | --- |
 | `main` | 稳定分支，也是 GitHub 默认分支；保存已通过验证的代码和文档 |
 | `develop` | 集成分支；后续功能开发、重构和集成测试在这里汇合 |
-| `release/v1.0.0` | 为将来的 v1.0.0 预留的发布稳定分支；当前保存 v0.1.0 代码基线 |
+| `release/v1.0.0` | v1.0.0 发布稳定分支；当前保存 v1.0.0 代码基线 |
 
-> 当前没有创建 GitHub Release 或 tag；`release/v1.0.0` 目前只是准备好并包含
-> 代码内容。真正开始 v1.0.0 发布工作时，再在该分支更新版本号、CHANGELOG、
-> 文档和发布验证。
+> 当前没有创建 GitHub Release 或 tag；`release/v1.0.0` 已包含 v1.0.0 代码内容。
+> 正式发布前，再在该分支完成发布验证。
 
 ### 各分支怎么用
 
@@ -84,31 +82,31 @@ git push -u origin feature/my-new-rule-option
 
 ### 发布工作流（未来版本）
 
-1. 从最新的 `develop` 创建发布分支，例如 `release/v1.0.0`。
+1. 从最新的 `develop` 创建目标版本的发布分支，例如 `release/vX.Y.Z`。
 2. 在该分支更新版本号（`src/ModConfig.cs` 的 `ModInfo.VERSION`、
    `manifest.json`、`README.md`）、更新 `CHANGELOG.md`。
 3. 只做发布阻塞修复；每个修复都合并回 `develop`，避免遗漏。
 4. 完成构建和验证后，将发布分支合并到 `main`。
-5. 在 `main` 上创建版本 tag（例如 `v1.0.0`），再合并回 `develop`。
+5. 在 `main` 上创建版本 tag（例如 `vX.Y.Z`），再合并回 `develop`。
 6. 发布产物由维护者根据 `main` 上构建；本仓库不要求提交 DLL/zip。
 
 ```powershell
 git switch develop
 git pull --ff-only origin develop
-git switch -c release/v1.0.0
+git switch -c release/vX.Y.Z
 # 版本号、CHANGELOG、文档
-git commit -m "chore(release): prepare v1.0.0"
-git push -u origin release/v1.0.0
+git commit -m "chore(release): prepare vX.Y.Z"
+git push -u origin release/vX.Y.Z
 
 # 验证后（由有权限的维护者操作）
 git switch main
 git pull --ff-only origin main
-git merge --no-ff release/v1.0.0
-git tag -a v1.0.0 -m "Station Logic Rules v1.0.0"
+git merge --no-ff release/vX.Y.Z
+git tag -a vX.Y.Z -m "Station Logic Rules vX.Y.Z"
 git push origin main --tags
 
 git switch develop
-git merge --no-ff release/v1.0.0
+git merge --no-ff release/vX.Y.Z
 git push origin develop
 ```
 
@@ -140,18 +138,17 @@ git push origin develop
 
 ### Current branch state
 
-The baseline when the branches were created is **v0.1.0**. Per project decision,
-all three long-lived branches currently start from that same v0.1.0 baseline:
+All three long-lived branches are currently unified at **v1.0.0**:
 
 | Branch | Purpose |
 | --- | --- |
 | `main` | Stable branch and GitHub default; contains validated code and docs |
 | `develop` | Integration branch where feature work and refactors merge |
-| `release/v1.0.0` | Stabilization branch reserved for the future v1.0.0 release; currently holds the v0.1.0 code baseline |
+| `release/v1.0.0` | v1.0.0 release stabilization branch; currently holds the v1.0.0 code baseline |
 
-> No GitHub Release or tag has been created yet. `release/v1.0.0` is prepared
-> and contains the code. Version bump, CHANGELOG, documentation and release
-> validation will happen on that branch when v1.0.0 work begins.
+> No GitHub Release or tag has been created yet. `release/v1.0.0` contains the
+> v1.0.0 code. Final release validation will be done on that branch before
+> publication.
 
 ### How to use each branch
 
@@ -213,32 +210,33 @@ Then open a Pull Request into `develop` on GitHub.
 
 ### Release workflow (future version)
 
-1. Create a release branch from the latest `develop`, e.g. `release/v1.0.0`.
+1. Create a release branch for the target version from the latest `develop`, e.g.
+   `release/vX.Y.Z`.
 2. Bump the version in `src/ModConfig.cs` (`ModInfo.VERSION`), `manifest.json` and
    `README.md`; update `CHANGELOG.md`.
 3. Only release-blocking fixes; merge each fix back into `develop`.
 4. Build and validate, then merge the release branch into `main`.
-5. Tag `v1.0.0` on `main`, then merge `main`/`release` back into `develop`.
+5. Tag `vX.Y.Z` on `main`, then merge `main`/`release` back into `develop`.
 6. Release artifacts are built by the maintainer from `main`; this repository does
    not require committed DLLs/zips.
 
 ```powershell
 git switch develop
 git pull --ff-only origin develop
-git switch -c release/v1.0.0
+git switch -c release/vX.Y.Z
 # version, CHANGELOG and docs
-git commit -m "chore(release): prepare v1.0.0"
-git push -u origin release/v1.0.0
+git commit -m "chore(release): prepare vX.Y.Z"
+git push -u origin release/vX.Y.Z
 
 # after validation (maintainer with permissions)
 git switch main
 git pull --ff-only origin main
-git merge --no-ff release/v1.0.0
-git tag -a v1.0.0 -m "Station Logic Rules v1.0.0"
+git merge --no-ff release/vX.Y.Z
+git tag -a vX.Y.Z -m "Station Logic Rules vX.Y.Z"
 git push origin main --tags
 
 git switch develop
-git merge --no-ff release/v1.0.0
+git merge --no-ff release/vX.Y.Z
 git push origin develop
 ```
 
