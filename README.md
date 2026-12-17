@@ -1,6 +1,6 @@
 # Station Logic Rules / 物流塔条件规则
 
-Version **1.0.3** · GUID `top.valiantxaiver.stationlogicrules`
+Version **1.0.4** · GUID `top.valiantxaiver.stationlogicrules`
 
 Repository: <https://github.com/XSun771/dsp-station-logic-rules>
 
@@ -10,16 +10,17 @@ Current long-lived branches / 当前长期分支:
 
 - `main` — stable and release-ready / 稳定分支（默认）
 - `develop` — integration branch for ongoing work / 集成分支
-- `release/v1.0.3` — release stabilization branch for v1.0.3 / v1.0.3 发布稳定分支
+- `release/v1.0.4` — release stabilization branch for v1.0.4 / v1.0.4 发布稳定分支
+- `release/v1.0.3` — preserved v1.0.3 release branch / 保留的 v1.0.3 发布分支
 - `release/v1.0.2` — preserved v1.0.2 release branch / 保留的 v1.0.2 发布分支
 - `release/v1.0.1` — preserved v1.0.1 release branch / 保留的 v1.0.1 发布分支
 - `release/v1.0.0` — preserved v1.0.0 release branch / 保留的 v1.0.0 发布分支
 
-`main`, `develop` and `release/v1.0.3` carry v1.0.3; older release branches are
+`main`, `develop` and `release/v1.0.4` carry v1.0.4; older release branches are
 preserved at their respective versions. No tag or GitHub Release has been created
 yet. See `CONTRIBUTING.md` for the full branch workflow.
 
-`main`、`develop` 和 `release/v1.0.3` 当前为 v1.0.3；旧 release 分支保留各自
+`main`、`develop` 和 `release/v1.0.4` 当前为 v1.0.4；旧 release 分支保留各自
 版本。尚未创建 tag 或 GitHub Release。完整协作流程见 `CONTRIBUTING.md`。
 
 A BepInEx 5 mod for Dyson Sphere Program that lets you write conditional rules for
@@ -59,6 +60,8 @@ Designed for single-player; Nebula multiplayer is not specifically supported.
 - 规则编辑区、规则列表、冲突/状态/设置页和物流塔选择器都有可见的纵向滚动条；
 - 打开模组窗口时，鼠标滚轮不会缩放游戏视角，滚轮用于滚动界面内容；关闭窗口后恢复视角缩放。
 - 关闭窗口可用右上角 ×，也可以再次按快捷键或按 Esc（焦点在输入框时不会触发）。
+- 在规则名称、阈值等输入框中按 Esc 会提交当前输入并结束编辑，窗口保持打开；
+  再次按 Esc 才关闭窗口。
 
 ### 规则
 
@@ -272,12 +275,13 @@ LICENSE               MIT 许可证
 
 - `main`：稳定分支和 GitHub 默认分支；保存经过验证的版本。日常功能不要直接提交到这里。
 - `develop`：集成分支；新功能可从它切出 `feature/*`，开发完成后通过 Pull Request 合并回来；小型修复和文档也可以直接合并到 `develop`。
-- `release/v1.0.3`：v1.0.3 的发布稳定分支；只接收发布阻塞修复、文档和版本相关改动，验证后合并到 `main` 并回并 `develop`。
+- `release/v1.0.4`：v1.0.4 的发布稳定分支；只接收发布阻塞修复、文档和版本相关改动，验证后合并到 `main` 并回并 `develop`。
+- `release/v1.0.3`：保留的 v1.0.3 发布分支，内容停留在 v1.0.3。
 - `release/v1.0.2`：保留的 v1.0.2 发布分支，内容停留在 v1.0.2。
 - `release/v1.0.1`：保留的 v1.0.1 发布分支，内容停留在 v1.0.1。
 - `release/v1.0.0`：保留的 v1.0.0 发布分支，内容停留在 v1.0.0。
 
-`main`、`develop` 和 `release/v1.0.3` 当前为 v1.0.3；旧 release 分支保留各自版本。尚未创建 tag 或 GitHub Release。完整的命令示例、发布步骤、提交约定和 PR 要求见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+`main`、`develop` 和 `release/v1.0.4` 当前为 v1.0.4；旧 release 分支保留各自版本。尚未创建 tag 或 GitHub Release。完整的命令示例、发布步骤、提交约定和 PR 要求见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ### 构建
 
@@ -328,6 +332,8 @@ needed.
   the game camera; camera zoom returns to normal when the window closes.
 - Close it with the ×, the hotkey again, or Esc (Esc is ignored while an input
   field has focus).
+- Pressing Esc while a rule name or threshold field is focused commits the current
+  text and ends editing; the window stays open. Press Esc again to close it.
 
 ### Rules
 
@@ -574,12 +580,13 @@ Branch summary:
 
 - `main`: stable branch and GitHub default; holds validated versions. Avoid direct day-to-day feature commits.
 - `develop`: integration branch; new features may use `feature/*` branches and merge back through a Pull Request; small fixes and documentation can go directly into `develop`.
-- `release/v1.0.3`: release stabilization branch for v1.0.3; accepts release-blocking fixes, documentation and version work, then merges into `main` and back into `develop`.
+- `release/v1.0.4`: release stabilization branch for v1.0.4; accepts release-blocking fixes, documentation and version work, then merges into `main` and back into `develop`.
+- `release/v1.0.3`: preserved v1.0.3 release branch, kept at v1.0.3.
 - `release/v1.0.2`: preserved v1.0.2 release branch, kept at v1.0.2.
 - `release/v1.0.1`: preserved v1.0.1 release branch, kept at v1.0.1.
 - `release/v1.0.0`: preserved v1.0.0 release branch, kept at v1.0.0.
 
-`main`, `develop` and `release/v1.0.3` currently carry v1.0.3; older release
+`main`, `develop` and `release/v1.0.4` currently carry v1.0.4; older release
 branches remain at their respective versions. No tag or GitHub Release has been
 created yet. See [CONTRIBUTING.md](CONTRIBUTING.md) for command examples, release
 steps, commit conventions and PR requirements.

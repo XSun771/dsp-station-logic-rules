@@ -12,19 +12,20 @@ This file explains the branch model, development flow, and merge rules for
 
 ### 当前分支状态
 
-当前开发目标为 **v1.0.3**；`main`、`develop`、`release/v1.0.3` 为 v1.0.3，
-`release/v1.0.2`、`release/v1.0.1`、`release/v1.0.0` 保留为历史版本：
+当前开发目标为 **v1.0.4**；`main`、`develop`、`release/v1.0.4` 为 v1.0.4，
+`release/v1.0.3`、`release/v1.0.2`、`release/v1.0.1`、`release/v1.0.0` 保留为历史版本：
 
 | 分支 | 当前用途 |
 | --- | --- |
 | `main` | 稳定分支，也是 GitHub 默认分支；保存已通过验证的代码和文档 |
 | `develop` | 集成分支；后续功能开发、重构和集成测试在这里汇合 |
-| `release/v1.0.3` | v1.0.3 发布稳定分支；保存 v1.0.3 代码基线 |
+| `release/v1.0.4` | v1.0.4 发布稳定分支；保存 v1.0.4 代码基线 |
+| `release/v1.0.3` | 保留的 v1.0.3 发布分支；保存 v1.0.3 代码基线 |
 | `release/v1.0.2` | 保留的 v1.0.2 发布分支；保存 v1.0.2 代码基线 |
 | `release/v1.0.1` | 保留的 v1.0.1 发布分支；保存 v1.0.1 代码基线 |
 | `release/v1.0.0` | 保留的 v1.0.0 发布分支；保存 v1.0.0 代码基线 |
 
-> 当前没有创建 GitHub Release 或 tag；`release/v1.0.3` 已包含 v1.0.3 代码内容。
+> 当前没有创建 GitHub Release 或 tag；`release/v1.0.4` 已包含 v1.0.4 代码内容。
 > 正式发布前，再在该分支完成发布验证。
 
 ### 各分支怎么用
@@ -46,16 +47,16 @@ This file explains the branch model, development flow, and merge rules for
 - 当准备开始某个正式版本发布时，从最新的 `develop` 切出
   `release/vX.Y.Z`。
 
-#### `release/v1.0.3`：发布稳定分支
+#### `release/v1.0.4`：发布稳定分支
 
-- 从最新 `develop` 切出，用于 v1.0.3 的发布稳定工作；
+- 从最新 `develop` 切出，用于 v1.0.4 的发布稳定工作；
 - 只接受发布阻塞修复、文档修正和版本号/CHANGELOG 更新；
 - 不加入新的功能需求；需要新功能的改动应回到 `develop`；
 - 发布验证完成后，合并到 `main`，再合并回 `develop`，避免后续版本丢失
   发布分支上的修复；
 - 发布分支本身可以保留用于追溯，也可以在正式发布后归档。
 
-`release/v1.0.2`、`release/v1.0.1` 和 `release/v1.0.0` 保留为历史发布分支，不再接收 v1.0.3 的改动。
+`release/v1.0.3`、`release/v1.0.2`、`release/v1.0.1` 和 `release/v1.0.0` 保留为历史发布分支，不再接收 v1.0.4 的改动。
 
 #### 功能分支（可选）
 
@@ -144,21 +145,22 @@ git push origin develop
 
 ### Current branch state
 
-The current release target is **v1.0.3**; `main`, `develop` and `release/v1.0.3`
-carry v1.0.3, while `release/v1.0.2`, `release/v1.0.1` and `release/v1.0.0`
-are preserved at their respective versions:
+The current release target is **v1.0.4**; `main`, `develop` and `release/v1.0.4`
+carry v1.0.4, while `release/v1.0.3`, `release/v1.0.2`, `release/v1.0.1` and
+`release/v1.0.0` are preserved at their respective versions:
 
 | Branch | Purpose |
 | --- | --- |
 | `main` | Stable branch and GitHub default; contains validated code and docs |
 | `develop` | Integration branch where feature work and refactors merge |
-| `release/v1.0.3` | v1.0.3 release stabilization branch; holds the v1.0.3 code baseline |
+| `release/v1.0.4` | v1.0.4 release stabilization branch; holds the v1.0.4 code baseline |
+| `release/v1.0.3` | Preserved v1.0.3 release branch; holds the v1.0.3 code baseline |
 | `release/v1.0.2` | Preserved v1.0.2 release branch; holds the v1.0.2 code baseline |
 | `release/v1.0.1` | Preserved v1.0.1 release branch; holds the v1.0.1 code baseline |
 | `release/v1.0.0` | Preserved v1.0.0 release branch; holds the v1.0.0 code baseline |
 
-> No GitHub Release or tag has been created yet. `release/v1.0.3` contains the
-> v1.0.3 code. Final release validation will be done on that branch before
+> No GitHub Release or tag has been created yet. `release/v1.0.4` contains the
+> v1.0.4 code. Final release validation will be done on that branch before
 > publication.
 
 ### How to use each branch
@@ -180,9 +182,9 @@ are preserved at their respective versions:
 - It should remain buildable; verify gameplay behavior when relevant;
 - When starting a version release, cut `release/vX.Y.Z` from current `develop`.
 
-#### `release/v1.0.3`: release stabilization branch
+#### `release/v1.0.4`: release stabilization branch
 
-- Cut from the latest `develop` for v1.0.3 stabilization;
+- Cut from the latest `develop` for v1.0.4 stabilization;
 - Accepts release-blocking fixes, documentation fixes and version/CHANGELOG
   updates only;
 - No new feature work; new features go back to `develop`;
@@ -190,8 +192,8 @@ are preserved at their respective versions:
   not lost to future versions;
 - The branch may be retained for history or archived after the release.
 
-`release/v1.0.2`, `release/v1.0.1` and `release/v1.0.0` are retained as historical
-release branches and no longer receive v1.0.3 changes.
+`release/v1.0.3`, `release/v1.0.2`, `release/v1.0.1` and `release/v1.0.0` are
+retained as historical release branches and no longer receive v1.0.4 changes.
 
 #### Optional feature branches
 

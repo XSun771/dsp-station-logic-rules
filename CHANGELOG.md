@@ -5,6 +5,18 @@ All notable changes to Station Logic Rules are documented here.
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-17
+
+### 中文
+
+- 修复在规则名称输入框中按 Esc 会恢复旧名称、导致无法改名的问题；现在按 Esc 会提交当前输入并结束编辑，窗口保持打开，再次按 Esc 才关闭窗口。
+- 同一行为也适用于条件阈值等其它文本输入框。
+
+### English
+
+- Fixed pressing Esc in the rule name field restoring the old name and making the rule appear unrenamable. Esc now commits the current text and ends editing while keeping the window open; press Esc again to close the window.
+- The same behavior applies to other text fields, such as condition thresholds.
+
 ## [1.0.3] - 2026-12-17
 
 ### 中文
