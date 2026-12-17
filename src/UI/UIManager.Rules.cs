@@ -112,7 +112,12 @@ namespace StationLogicRules
             }, 13);
             UIFactory.AddLayout(reloadBtn.gameObject, 94f, 32f);
 
-            rulesStatusText = UIFactory.CreateText(toolbar, "Status", rulesDirty ? Loc.T("有未保存的修改", "Unsaved changes") : (string.IsNullOrEmpty(rulesMessage) ? Loc.T("修改后请点击“保存并应用”；未保存的编辑不会运行。", "Click 'Save & Apply' after editing; unsaved edits do not run.") : rulesMessage), 13, TextAnchor.MiddleLeft);
+            string statusText = !string.IsNullOrEmpty(rulesMessage)
+                ? rulesMessage
+                : (rulesDirty
+                    ? Loc.T("有未保存的修改", "Unsaved changes")
+                    : Loc.T("修改后请点击“保存并应用”；未保存的编辑不会运行。", "Click 'Save & Apply' after editing; unsaved edits do not run."));
+            rulesStatusText = UIFactory.CreateText(toolbar, "Status", statusText, 13, TextAnchor.MiddleLeft);
             rulesStatusText.color = rulesDirty ? Theme.Warning : Theme.TextDim;
             UIFactory.AddLayout(rulesStatusText.gameObject, -1f, 32f, 1f, 0f);
 

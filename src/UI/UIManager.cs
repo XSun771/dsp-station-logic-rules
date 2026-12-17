@@ -356,10 +356,7 @@ namespace StationLogicRules
 
         private void RebuildTabContent()
         {
-            if (contentRoot == null) return;            if (activeTab == TabRules && rulesDirty)
-            {
-                rulesMessage = Loc.T("有未保存的修改", "Unsaved changes");
-            }
+            if (contentRoot == null) return;
             if (activeTab == TabRules && preserveRulesScroll && ruleEditorScroll != null)
             {
                 pendingRulesScroll = ruleEditorScroll.verticalNormalizedPosition;
