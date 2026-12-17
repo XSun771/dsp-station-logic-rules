@@ -242,27 +242,6 @@ namespace StationLogicRules
         [JsonProperty("ifs")] public List<RuleIf> Ifs { get; set; } = new List<RuleIf>();
         [JsonProperty("nextIfSequence")] public int NextIfSequence { get; set; } = 2;
 
-        // Transitional aliases for the current single-IF editor. The full multi-IF
-        // editor replaces these in the UI phase. They are never serialized.
-        [JsonIgnore]
-        public ConditionNode Conditions { get { return PrimaryIf().Conditions; } }
-        [JsonIgnore]
-        public List<RuleAction> Actions { get { return PrimaryIf().Actions; } }
-
-        private RuleIf PrimaryIf()
-        {
-            if (Ifs == null) Ifs = new List<RuleIf>();
-            if (Ifs.Count == 0)
-            {
-                int seq = NextIfSequence > 0 ? NextIfSequence : 1;
-                Ifs.Add(new RuleIf { Sequence = seq });
-                NextIfSequence = seq + 1;
-            }
-            if (Ifs[0].Conditions == null) Ifs[0].Conditions = ConditionNode.CreateGroup("AND");
-            if (Ifs[0].Actions == null) Ifs[0].Actions = new List<RuleAction>();
-            return Ifs[0];
-        }
-
         public Rule Clone()
         {
             Rule r = new Rule

@@ -151,7 +151,8 @@ namespace StationLogicRules
                 int index = i;
                 Rule r = workingRules[i];
                 string name = string.IsNullOrEmpty(r.Name) ? Loc.T("未命名规则", "Untitled Rule") : r.Name;
-                string label = (i + 1) + ". " + name + (r.Enabled ? "" : "  [" + Loc.T("已禁用", "Disabled") + "]");
+                int ifCount = r.Ifs == null ? 0 : r.Ifs.Count;
+                string label = (i + 1) + ". " + name + "  (" + ifCount + " IF)" + (r.Enabled ? "" : "  [" + Loc.T("已禁用", "Disabled") + "]");
                 Button b = UIFactory.CreateButton(listScrollRt, "Rule" + i, label, () =>
                 {
                     selectedRule = index;
@@ -190,6 +191,9 @@ namespace StationLogicRules
 
         private void BuildRuleEditor(RectTransform parent, Rule rule)
         {
+            if (rule.Ifs == null) rule.Ifs = new List<RuleIf>();
+            if (rule.Ifs.Count == 0) rule.Ifs.Add(CreateEmptyIf(rule));
+
             RectTransform nameRow = UIFactory.CreateHorizontal(parent, "NameRow", 6f, 34f);
             Text nameLabel = UIFactory.CreateText(nameRow, "NameLabel", Loc.T("规则名称", "Rule name"), 14);
             UIFactory.AddLayout(nameLabel.gameObject, 92f, 32f);
@@ -207,36 +211,125 @@ namespace StationLogicRules
                 MarkDirty(true, true);
             }, 13);
             UIFactory.AddLayout(enabledBtn.gameObject, 120f, 30f);
-            Text orderHint = UIFactory.CreateText(enabledRow, "Hint", Loc.T("规则按列表顺序执行，后面的规则会覆盖前面的规则。", "Rules run in list order; later rules override earlier ones."), 12);
+            Text orderHint = UIFactory.CreateText(enabledRow, "Hint", Loc.T("规则按列表顺序执行；IF 从上到下执行，后执行覆盖前执行；IF 序号固定。", "Rules run in list order; IFs run top to bottom; later overrides earlier; IF numbers are stable."), 12);
             orderHint.color = Theme.TextDim;
             UIFactory.AddLayout(orderHint.gameObject, -1f, 30f, 1f, 0f);
 
-            RectTransform condTitle = UIFactory.CreateHorizontal(parent, "ConditionsTitle", 4f, 32f);
-            Text ct = UIFactory.CreateText(condTitle, "Label", Loc.T("条件（满足时执行动作）", "Conditions (actions run when true)"), 16);
-            UIFactory.AddLayout(ct.gameObject, -1f, 30f, 1f, 0f);
+            for (int i = 0; i < rule.Ifs.Count; i++)
+            {
+                RuleIf ruleIf = rule.Ifs[i];
+                if (ruleIf == null) continue;
+                BuildIfBlock(parent, rule, ruleIf, i);
+            }
 
-            BuildConditionNode(parent, rule.Conditions, null, 0);
+            RectTransform addIfRow = UIFactory.CreateHorizontal(parent, "AddIfRow", 6f, 38f);
+            Button addIf = UIFactory.CreateButton(addIfRow, "AddIf", Loc.T("+ IF", "+ IF"), () =>
+            {
+                rule.Ifs.Add(CreateEmptyIf(rule));
+                MarkDirty(true, true);
+            }, 13);
+            UIFactory.AddLayout(addIf.gameObject, 100f, 32f);
+        }
 
-            RectTransform actionTitle = UIFactory.CreateHorizontal(parent, "ActionsTitle", 6f, 34f);
-            Text at = UIFactory.CreateText(actionTitle, "Label", Loc.T("动作", "Actions"), 16);
+        private RuleIf CreateEmptyIf(Rule rule)
+        {
+            if (rule.Ifs == null) rule.Ifs = new List<RuleIf>();
+            if (rule.NextIfSequence < 1) rule.NextIfSequence = 1;
+            int sequence = rule.NextIfSequence;
+            while (rule.Ifs.Exists(x => x != null && x.Sequence == sequence)) sequence++;
+            rule.NextIfSequence = sequence + 1;
+            RuleIf ruleIf = new RuleIf
+            {
+                Sequence = sequence,
+                Enabled = true,
+                Conditions = ConditionNode.CreateGroup("AND"),
+                Actions = new List<RuleAction>()
+            };
+            ruleIf.Conditions.Children.Add(ConditionNode.CreateCondition());
+            ruleIf.Actions.Add(new RuleAction { LocalMode = ModeNames.NoChange, RemoteMode = ModeNames.NoChange });
+            return ruleIf;
+        }
+
+        private void BuildIfBlock(RectTransform parent, Rule rule, RuleIf ruleIf, int index)
+        {
+            RectTransform block = UIFactory.CreateVertical(parent, "IfBlock" + ruleIf.Sequence, 4, new RectOffset(8, 8, 8, 8));
+            Image bg = block.gameObject.AddComponent<Image>();
+            bg.color = new Color(0.055f, 0.09f, 0.105f, 0.92f);
+            bg.raycastTarget = false;
+
+            RectTransform header = UIFactory.CreateHorizontal(block, "Header", 6f, 34f);
+            Text title = UIFactory.CreateText(header, "Title", "IF #" + ruleIf.Sequence, 15);
+            title.fontStyle = FontStyle.Bold;
+            if (!ruleIf.Enabled) title.color = Theme.TextDim;
+            UIFactory.AddLayout(title.gameObject, 84f, 30f);
+
+            Button enabledBtn = UIFactory.CreateToggleButton(header, "IfEnabled", ruleIf.Enabled ? Loc.T("已启用", "Enabled") : Loc.T("已禁用", "Disabled"), ruleIf.Enabled, () =>
+            {
+                ruleIf.Enabled = !ruleIf.Enabled;
+                MarkDirty(true, true);
+            }, 12);
+            UIFactory.AddLayout(enabledBtn.gameObject, 100f, 28f);
+
+            Button up = UIFactory.CreateButton(header, "MoveUp", "↑", () =>
+            {
+                MoveIf(rule, index, -1);
+            }, 13);
+            up.interactable = index > 0;
+            UIFactory.AddLayout(up.gameObject, 38f, 28f);
+
+            Button down = UIFactory.CreateButton(header, "MoveDown", "↓", () =>
+            {
+                MoveIf(rule, index, 1);
+            }, 13);
+            down.interactable = index < rule.Ifs.Count - 1;
+            UIFactory.AddLayout(down.gameObject, 38f, 28f);
+
+            Button remove = UIFactory.CreateButton(header, "RemoveIf", Loc.T("删除 IF", "Remove IF"), () =>
+            {
+                if (rule.Ifs.Count <= 1) return;
+                rule.Ifs.Remove(ruleIf);
+                MarkDirty(true, true);
+            }, 12, true);
+            remove.interactable = rule.Ifs.Count > 1;
+            UIFactory.AddLayout(remove.gameObject, 84f, 28f);
+
+            RectTransform condTitle = UIFactory.CreateHorizontal(block, "ConditionsTitle", 4f, 30f);
+            Text ct = UIFactory.CreateText(condTitle, "Label", Loc.T("条件（满足时执行动作）", "Conditions (actions run when true)"), 14);
+            UIFactory.AddLayout(ct.gameObject, -1f, 28f, 1f, 0f);
+
+            BuildConditionNode(block, ruleIf.Conditions, null, 0);
+
+            RectTransform actionTitle = UIFactory.CreateHorizontal(block, "ActionsTitle", 6f, 34f);
+            Text at = UIFactory.CreateText(actionTitle, "Label", Loc.T("动作", "Actions"), 14);
             UIFactory.AddLayout(at.gameObject, -1f, 30f, 1f, 0f);
             Button addAction = UIFactory.CreateButton(actionTitle, "AddAction", Loc.T("+ 动作", "+ Action"), () =>
             {
-                rule.Actions.Add(new RuleAction { LocalMode = ModeNames.NoChange, RemoteMode = ModeNames.NoChange });
+                ruleIf.Actions.Add(new RuleAction { LocalMode = ModeNames.NoChange, RemoteMode = ModeNames.NoChange });
                 MarkDirty(true, true);
             }, 13);
             UIFactory.AddLayout(addAction.gameObject, 88f, 28f);
 
-            if (rule.Actions.Count == 0)
+            if (ruleIf.Actions.Count == 0)
             {
-                Text none = UIFactory.CreateText(parent, "NoActions", Loc.T("还没有动作，请点击“+ 动作”。", "No actions yet. Click '+ Action'."), 14);
+                Text none = UIFactory.CreateText(block, "NoActions", Loc.T("还没有动作，请点击“+ 动作”。", "No actions yet. Click '+ Action'."), 14);
                 none.color = Theme.TextDim;
                 UIFactory.AddLayout(none.gameObject, -1f, 30f, 1f, 0f);
             }
-            for (int i = 0; i < rule.Actions.Count; i++)
+            for (int i = 0; i < ruleIf.Actions.Count; i++)
             {
-                BuildActionRow(parent, rule, rule.Actions[i], i);
+                BuildActionRow(block, ruleIf, ruleIf.Actions[i], i);
             }
+        }
+
+        private void MoveIf(Rule rule, int index, int delta)
+        {
+            if (rule == null || rule.Ifs == null) return;
+            int target = index + delta;
+            if (index < 0 || index >= rule.Ifs.Count || target < 0 || target >= rule.Ifs.Count) return;
+            RuleIf tmp = rule.Ifs[index];
+            rule.Ifs[index] = rule.Ifs[target];
+            rule.Ifs[target] = tmp;
+            MarkDirty(true, true);
         }
 
         private void BuildConditionNode(RectTransform parent, ConditionNode node, ConditionNode parentGroup, int depth)
@@ -368,7 +461,7 @@ namespace StationLogicRules
             return StationRegistry.GetShortLabel(s);
         }
 
-        private void BuildActionRow(RectTransform parent, Rule rule, RuleAction action, int index)
+        private void BuildActionRow(RectTransform parent, RuleIf ruleIf, RuleAction action, int index)
         {
             RectTransform row = UIFactory.CreateHorizontal(parent, "Action", 4f, 34f);
             Image rowBg = row.gameObject.AddComponent<Image>();
@@ -420,7 +513,7 @@ namespace StationLogicRules
 
             Button del = UIFactory.CreateButton(row, "DeleteAction", Loc.T("删除", "Remove"), () =>
             {
-                rule.Actions.Remove(action);
+                ruleIf.Actions.Remove(action);
                 MarkDirty(true, true);
             }, 12, true);
             UIFactory.AddLayout(del.gameObject, 58f, 28f);

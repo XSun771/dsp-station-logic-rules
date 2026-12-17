@@ -80,17 +80,26 @@ namespace StationLogicRules
                 }
                 else
                 {
-                    for (int i = 0; i < states.Count; i++)
+                    int i = 0;
+                    while (i < states.Count)
                     {
-                        RuleIfRuntimeState st = states[i];
-                        string name = st.Rule != null && !string.IsNullOrEmpty(st.Rule.Name) ? st.Rule.Name : Loc.T("未命名规则", "Untitled Rule");
-                        string ifLabel = st.RuleIf != null ? " / IF #" + st.RuleIf.Sequence : "";
-                        sb.AppendLine("#" + (st.RuleIndex + 1) + " " + name + ifLabel + "  [" + PhaseLabel(st.Phase) + "]");
-                        if (!string.IsNullOrEmpty(st.Message)) sb.AppendLine("    " + st.Message);
-                        if (st.LastEvaluated != DateTime.MinValue) sb.AppendLine("    " + Loc.T("上次检查：", "Last checked: ") + st.LastEvaluated.ToString("HH:mm:ss"));
-                        if (st.SkippedActions != null && st.SkippedActions.Count > 0)
+                        int ruleIndex = states[i].RuleIndex;
+                        Rule rule = states[i].Rule;
+                        string ruleName = rule != null && !string.IsNullOrEmpty(rule.Name) ? rule.Name : Loc.T("未命名规则", "Untitled Rule");
+                        string ruleEnabled = rule != null && rule.Enabled ? Loc.T("已启用", "Enabled") : Loc.T("已禁用", "Disabled");
+                        sb.AppendLine("#" + (ruleIndex + 1) + " " + ruleName + "  [" + ruleEnabled + "]");
+                        while (i < states.Count && states[i].RuleIndex == ruleIndex)
                         {
-                            foreach (string skipped in st.SkippedActions) sb.AppendLine("    ! " + skipped);
+                            RuleIfRuntimeState st = states[i];
+                            string ifLabel = st.RuleIf != null ? "IF #" + st.RuleIf.Sequence : "IF";
+                            sb.AppendLine("    " + ifLabel + "  [" + PhaseLabel(st.Phase) + "]");
+                            if (!string.IsNullOrEmpty(st.Message)) sb.AppendLine("        " + st.Message);
+                            if (st.LastEvaluated != DateTime.MinValue) sb.AppendLine("        " + Loc.T("上次检查：", "Last checked: ") + st.LastEvaluated.ToString("HH:mm:ss"));
+                            if (st.SkippedActions != null && st.SkippedActions.Count > 0)
+                            {
+                                foreach (string skipped in st.SkippedActions) sb.AppendLine("        ! " + skipped);
+                            }
+                            i++;
                         }
                         sb.AppendLine();
                     }

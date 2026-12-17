@@ -444,12 +444,16 @@ namespace StationLogicRules
             if (!initialized) return;
             if (!workingRulesLoaded) LoadWorkingRulesFromEngine();
             Rule r = NewDefaultRule();
-            r.Conditions.Children.Clear();
-            ConditionNode c = ConditionNode.CreateCondition();
-            c.Station = st.Clone();
-            r.Conditions.Children.Add(c);
-            r.Actions.Clear();
-            r.Actions.Add(new RuleAction { Station = st.Clone(), LocalMode = ModeNames.NoChange, RemoteMode = ModeNames.NoChange });
+            RuleIf primaryIf = r.Ifs.Count > 0 ? r.Ifs[0] : null;
+            if (primaryIf != null)
+            {
+                primaryIf.Conditions.Children.Clear();
+                ConditionNode c = ConditionNode.CreateCondition();
+                c.Station = st.Clone();
+                primaryIf.Conditions.Children.Add(c);
+                primaryIf.Actions.Clear();
+                primaryIf.Actions.Add(new RuleAction { Station = st.Clone(), LocalMode = ModeNames.NoChange, RemoteMode = ModeNames.NoChange });
+            }
             r.Name = st.Name;
             workingRules.Add(r);
             selectedRule = workingRules.Count - 1;
