@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
@@ -170,6 +171,14 @@ namespace StationLogicRules
             field.textComponent = text;
             field.placeholder = placeholder;
             field.text = value ?? "";
+            // Escape in the game's InputField would otherwise restore the original
+            // text (canceling the edit). Commit the current text instead.
+            try
+            {
+                FieldInfo escapeCancel = typeof(InputField).GetField("escapeCancel", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                if (escapeCancel != null) escapeCancel.SetValue(field, false);
+            }
+            catch { }
             if (onEndEdit != null) field.onEndEdit.AddListener(v => { try { onEndEdit(v); } catch (Exception e) { Plugin.LogError("Input error: " + e); } });
             return field;
         }
