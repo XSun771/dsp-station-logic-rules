@@ -110,7 +110,13 @@ namespace StationLogicRules
         public static RulesFile Load(string saveName)
         {
             RulesFile file = JsonStore.Load<RulesFile>(ModPaths.RulesPath(saveName));
+            if (file.SchemaVersion < 2)
+            {
+                Plugin.LogWarning("Ignoring legacy rules file (schemaVersion " + file.SchemaVersion + "); rewrite rules in v1.0.3 or newer.");
+                file.Rules = new List<Rule>();
+            }
             if (file.Rules == null) file.Rules = new List<Rule>();
+            file.SchemaVersion = 2;
             Normalize(file.Rules);
             return file;
         }
@@ -118,7 +124,7 @@ namespace StationLogicRules
         public static bool Save(string saveName, List<Rule> rules)
         {
             ModPaths.EnsureDirectories();
-            RulesFile file = new RulesFile { Rules = rules ?? new List<Rule>() };
+            RulesFile file = new RulesFile { SchemaVersion = 2, Rules = rules ?? new List<Rule>() };
             return JsonStore.Save(ModPaths.RulesPath(saveName), file);
         }
 
@@ -137,9 +143,32 @@ namespace StationLogicRules
                 {
                     r.Id = Guid.NewGuid().ToString("N");
                 }
-                if (r.Conditions == null) r.Conditions = ConditionNode.CreateGroup("AND");
-                if (r.Actions == null) r.Actions = new List<RuleAction>();
-                NormalizeNode(r.Conditions);
+                if (r.Ifs == null) r.Ifs = new List<RuleIf>();
+                if (r.NextIfSequence < 1) r.NextIfSequence = 1;
+
+                int maxSequence = 0;
+                foreach (RuleIf ruleIf in r.Ifs)
+                {
+                    if (ruleIf == null) continue;
+                    if (ruleIf.Sequence > maxSequence) maxSequence = ruleIf.Sequence;
+                }
+                int next = Math.Max(r.NextIfSequence, maxSequence + 1);
+                HashSet<int> used = new HashSet<int>();
+                foreach (RuleIf ruleIf in r.Ifs)
+                {
+                    if (ruleIf == null) continue;
+                    if (ruleIf.Conditions == null) ruleIf.Conditions = ConditionNode.CreateGroup("AND");
+                    if (ruleIf.Actions == null) ruleIf.Actions = new List<RuleAction>();
+                    NormalizeNode(ruleIf.Conditions);
+                    if (ruleIf.Sequence <= 0 || used.Contains(ruleIf.Sequence))
+                    {
+                        while (used.Contains(next)) next++;
+                        ruleIf.Sequence = next;
+                        next++;
+                    }
+                    used.Add(ruleIf.Sequence);
+                }
+                r.NextIfSequence = next;
             }
             for (int i = rules.Count - 1; i >= 0; i--)
             {

@@ -207,20 +207,18 @@ namespace StationLogicRules
         }
     }
 
-    public class Rule
+    public class RuleIf
     {
-        [JsonProperty("id")] public string Id { get; set; } = "";
-        [JsonProperty("name")] public string Name { get; set; } = "";
+        [JsonProperty("sequence")] public int Sequence { get; set; }
         [JsonProperty("enabled")] public bool Enabled { get; set; } = true;
         [JsonProperty("conditions")] public ConditionNode Conditions { get; set; } = ConditionNode.CreateGroup("AND");
         [JsonProperty("actions")] public List<RuleAction> Actions { get; set; } = new List<RuleAction>();
 
-        public Rule Clone()
+        public RuleIf Clone()
         {
-            Rule r = new Rule
+            RuleIf r = new RuleIf
             {
-                Id = Id,
-                Name = Name ?? "",
+                Sequence = Sequence,
                 Enabled = Enabled,
                 Conditions = Conditions == null ? ConditionNode.CreateGroup("AND") : Conditions.Clone(),
                 Actions = new List<RuleAction>()
@@ -236,9 +234,59 @@ namespace StationLogicRules
         }
     }
 
+    public class Rule
+    {
+        [JsonProperty("id")] public string Id { get; set; } = "";
+        [JsonProperty("name")] public string Name { get; set; } = "";
+        [JsonProperty("enabled")] public bool Enabled { get; set; } = true;
+        [JsonProperty("ifs")] public List<RuleIf> Ifs { get; set; } = new List<RuleIf>();
+        [JsonProperty("nextIfSequence")] public int NextIfSequence { get; set; } = 2;
+
+        // Transitional aliases for the current single-IF editor. The full multi-IF
+        // editor replaces these in the UI phase. They are never serialized.
+        [JsonIgnore]
+        public ConditionNode Conditions { get { return PrimaryIf().Conditions; } }
+        [JsonIgnore]
+        public List<RuleAction> Actions { get { return PrimaryIf().Actions; } }
+
+        private RuleIf PrimaryIf()
+        {
+            if (Ifs == null) Ifs = new List<RuleIf>();
+            if (Ifs.Count == 0)
+            {
+                int seq = NextIfSequence > 0 ? NextIfSequence : 1;
+                Ifs.Add(new RuleIf { Sequence = seq });
+                NextIfSequence = seq + 1;
+            }
+            if (Ifs[0].Conditions == null) Ifs[0].Conditions = ConditionNode.CreateGroup("AND");
+            if (Ifs[0].Actions == null) Ifs[0].Actions = new List<RuleAction>();
+            return Ifs[0];
+        }
+
+        public Rule Clone()
+        {
+            Rule r = new Rule
+            {
+                Id = Id,
+                Name = Name ?? "",
+                Enabled = Enabled,
+                Ifs = new List<RuleIf>(),
+                NextIfSequence = NextIfSequence
+            };
+            if (Ifs != null)
+            {
+                foreach (RuleIf ruleIf in Ifs)
+                {
+                    if (ruleIf != null) r.Ifs.Add(ruleIf.Clone());
+                }
+            }
+            return r;
+        }
+    }
+
     public class RulesFile
     {
-        [JsonProperty("schemaVersion")] public int SchemaVersion { get; set; } = 1;
+        [JsonProperty("schemaVersion")] public int SchemaVersion { get; set; } = 2;
         [JsonProperty("rules")] public List<Rule> Rules { get; set; } = new List<Rule>();
     }
 
@@ -255,16 +303,36 @@ namespace StationLogicRules
         {
             error = "";
             if (rule == null) { error = "Rule is null"; return false; }
-            if (rule.Conditions == null) { error = "Missing conditions"; return false; }
-            if (rule.Actions == null || rule.Actions.Count == 0) { error = "At least one action is required"; return false; }
+            if (rule.Ifs == null || rule.Ifs.Count == 0) { error = "At least one IF is required"; return false; }
+            for (int i = 0; i < rule.Ifs.Count; i++)
+            {
+                RuleIf ruleIf = rule.Ifs[i];
+                if (ruleIf == null) { error = "IF entry " + (i + 1) + " is null"; return false; }
+                if (!ruleIf.Enabled) continue;
+                string ifError;
+                if (!ValidateIf(ruleIf, out ifError))
+                {
+                    error = "IF #" + ruleIf.Sequence + ": " + ifError;
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        public static bool ValidateIf(RuleIf ruleIf, out string error)
+        {
+            error = "";
+            if (ruleIf == null) { error = "IF entry is null"; return false; }
+            if (ruleIf.Conditions == null) { error = "Missing conditions"; return false; }
+            if (ruleIf.Actions == null || ruleIf.Actions.Count == 0) { error = "At least one action is required"; return false; }
 
             int leafCount = 0;
-            if (!ValidateNode(rule.Conditions, out leafCount, out error)) return false;
+            if (!ValidateNode(ruleIf.Conditions, out leafCount, out error)) return false;
             if (leafCount == 0) { error = "At least one condition is required"; return false; }
 
-            for (int i = 0; i < rule.Actions.Count; i++)
+            for (int i = 0; i < ruleIf.Actions.Count; i++)
             {
-                RuleAction a = rule.Actions[i];
+                RuleAction a = ruleIf.Actions[i];
                 if (a == null) { error = "Action " + (i + 1) + " is null"; return false; }
                 if (a.Station == null || !a.Station.HasIdentity) { error = "Action " + (i + 1) + " has no station"; return false; }
                 if (a.ItemId <= 0) { error = "Action " + (i + 1) + " has no item"; return false; }

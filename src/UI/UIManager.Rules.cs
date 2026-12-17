@@ -35,11 +35,18 @@ namespace StationLogicRules
                 Id = Guid.NewGuid().ToString("N"),
                 Name = Loc.T("新规则", "New Rule"),
                 Enabled = true,
+                NextIfSequence = 2
+            };
+            RuleIf ruleIf = new RuleIf
+            {
+                Sequence = 1,
+                Enabled = true,
                 Conditions = ConditionNode.CreateGroup("AND"),
                 Actions = new List<RuleAction>()
             };
-            r.Conditions.Children.Add(ConditionNode.CreateCondition());
-            r.Actions.Add(new RuleAction { LocalMode = ModeNames.NoChange, RemoteMode = ModeNames.NoChange });
+            ruleIf.Conditions.Children.Add(ConditionNode.CreateCondition());
+            ruleIf.Actions.Add(new RuleAction { LocalMode = ModeNames.NoChange, RemoteMode = ModeNames.NoChange });
+            r.Ifs.Add(ruleIf);
             return r;
         }
 

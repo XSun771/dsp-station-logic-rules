@@ -10,6 +10,10 @@ namespace StationLogicRules
         public string RuleName;
         public string RuleId;
         public bool RuleEnabled;
+        public string IfKey;
+        public int IfSequence;
+        public int IfIndex;
+        public bool IfEnabled;
         public bool ConditionTrue;
         public int ActionIndex;
         public string Mode;
@@ -36,28 +40,25 @@ namespace StationLogicRules
         {
             List<ConflictReport> result = new List<ConflictReport>();
             if (engine == null) return result;
-            IReadOnlyList<Rule> rules = engine.Rules;
-            IReadOnlyList<RuleRuntimeState> states = engine.States;
+            IReadOnlyList<RuleIfRuntimeState> states = engine.States;
             List<ConflictWriter> allWriters = new List<ConflictWriter>();
 
-            for (int ri = 0; ri < rules.Count; ri++)
+            foreach (RuleIfRuntimeState state in states)
             {
-                Rule rule = rules[ri];
-                RuleRuntimeState state = ri < states.Count ? states[ri] : null;
-                if (rule == null || rule.Actions == null) continue;
-                for (int ai = 0; ai < rule.Actions.Count; ai++)
+                if (state == null || state.Rule == null || state.RuleIf == null || state.RuleIf.Actions == null) continue;
+                for (int ai = 0; ai < state.RuleIf.Actions.Count; ai++)
                 {
-                    RuleAction action = rule.Actions[ai];
+                    RuleAction action = state.RuleIf.Actions[ai];
                     if (action == null || action.Station == null || action.ItemId <= 0) continue;
                     if (!ModeNames.IsKnown(action.LocalMode) || !ModeNames.IsKnown(action.RemoteMode)) continue;
 
                     if (action.LocalMode != ModeNames.NoChange)
                     {
-                        allWriters.Add(MakeWriter(ri, rule, state, ai, action, "Local", action.LocalMode));
+                        allWriters.Add(MakeWriter(state, ai, action, "Local", action.LocalMode));
                     }
                     if (action.Station.IsStellar && action.RemoteMode != ModeNames.NoChange)
                     {
-                        allWriters.Add(MakeWriter(ri, rule, state, ai, action, "Remote", action.RemoteMode));
+                        allWriters.Add(MakeWriter(state, ai, action, "Remote", action.RemoteMode));
                     }
                 }
             }
@@ -82,8 +83,8 @@ namespace StationLogicRules
                 }
                 report.IsConflict = modes.Count > 1;
                 // "Active overlap" means at least two currently-satisfied enabled
-                // rules write this field, not just one.
-                report.HasActiveOverlap = writers.Count(w => w.RuleEnabled && w.ConditionTrue) >= 2;
+                // IF blocks write this field, not just one.
+                report.HasActiveOverlap = writers.Count(w => w.RuleEnabled && w.IfEnabled && w.ConditionTrue) >= 2;
                 result.Add(report);
             }
 
@@ -98,15 +99,21 @@ namespace StationLogicRules
             return result;
         }
 
-        private static ConflictWriter MakeWriter(int ruleIndex, Rule rule, RuleRuntimeState state, int actionIndex, RuleAction action, string field, string mode)
+        private static ConflictWriter MakeWriter(RuleIfRuntimeState state, int actionIndex, RuleAction action, string field, string mode)
         {
+            Rule rule = state.Rule;
+            RuleIf ruleIf = state.RuleIf;
             return new ConflictWriter
             {
-                RuleIndex = ruleIndex,
+                RuleIndex = state.RuleIndex,
                 RuleName = rule.Name,
                 RuleId = rule.Id,
                 RuleEnabled = rule.Enabled,
-                ConditionTrue = state != null && rule.Enabled && state.ConditionTrue,
+                IfKey = state.Key,
+                IfSequence = ruleIf.Sequence,
+                IfIndex = state.IfIndex,
+                IfEnabled = ruleIf.Enabled,
+                ConditionTrue = rule.Enabled && ruleIf.Enabled && state.ConditionTrue,
                 ActionIndex = actionIndex,
                 Mode = mode,
                 TargetField = field,

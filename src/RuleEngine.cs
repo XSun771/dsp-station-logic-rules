@@ -15,9 +15,13 @@ namespace StationLogicRules
         Unavailable
     }
 
-    public class RuleRuntimeState
+    public class RuleIfRuntimeState
     {
         public Rule Rule;
+        public RuleIf RuleIf;
+        public int RuleIndex;
+        public int IfIndex;
+        public string Key = "";
         public RulePhase Phase = RulePhase.Unavailable;
         public bool ConditionTrue;
         public string Message = "";
@@ -29,13 +33,13 @@ namespace StationLogicRules
     public class RuleEngine
     {
         private readonly List<Rule> rules = new List<Rule>();
-        private readonly List<RuleRuntimeState> states = new List<RuleRuntimeState>();
+        private readonly List<RuleIfRuntimeState> states = new List<RuleIfRuntimeState>();
         private readonly Dictionary<string, float> logTimes = new Dictionary<string, float>();
         private float timer = 0f;
         private float lastRefresh = -999f;
 
         public IReadOnlyList<Rule> Rules { get { return rules; } }
-        public IReadOnlyList<RuleRuntimeState> States { get { return states; } }
+        public IReadOnlyList<RuleIfRuntimeState> States { get { return states; } }
         public bool IsGameReady
         {
             get
@@ -70,9 +74,24 @@ namespace StationLogicRules
                 }
             }
             RulesStorage.Normalize(rules);
-            foreach (Rule r in rules)
+            for (int ri = 0; ri < rules.Count; ri++)
             {
-                states.Add(new RuleRuntimeState { Rule = r, Phase = r.Enabled ? RulePhase.Unavailable : RulePhase.Disabled });
+                Rule r = rules[ri];
+                if (r.Ifs == null) continue;
+                for (int ii = 0; ii < r.Ifs.Count; ii++)
+                {
+                    RuleIf ruleIf = r.Ifs[ii];
+                    if (ruleIf == null) continue;
+                    states.Add(new RuleIfRuntimeState
+                    {
+                        Rule = r,
+                        RuleIf = ruleIf,
+                        RuleIndex = ri,
+                        IfIndex = ii,
+                        Key = r.Id + ":" + ruleIf.Sequence,
+                        Phase = (!r.Enabled || !ruleIf.Enabled) ? RulePhase.Disabled : RulePhase.Unavailable
+                    });
+                }
             }
             timer = 0f;
         }
@@ -83,9 +102,10 @@ namespace StationLogicRules
             {
                 for (int i = 0; i < states.Count; i++)
                 {
-                    states[i].Phase = states[i].Rule.Enabled ? RulePhase.Unavailable : RulePhase.Disabled;
-                    states[i].Message = Loc.T("尚未进入存档", "No save loaded");
-                    states[i].ConditionTrue = false;
+                    RuleIfRuntimeState state = states[i];
+                    state.Phase = (state.Rule.Enabled && state.RuleIf.Enabled) ? RulePhase.Unavailable : RulePhase.Disabled;
+                    state.Message = Loc.T("尚未进入存档", "No save loaded");
+                    state.ConditionTrue = false;
                 }
                 return;
             }
@@ -112,41 +132,46 @@ namespace StationLogicRules
 
         private void EvaluateAll()
         {
-            for (int i = 0; i < rules.Count; i++)
+            for (int i = 0; i < states.Count; i++)
             {
-                EvaluateRule(i);
+                EvaluateIf(states[i]);
             }
         }
 
-        private void EvaluateRule(int index)
+        private void EvaluateIf(RuleIfRuntimeState state)
         {
-            Rule rule = rules[index];
-            RuleRuntimeState state = states[index];
+            Rule rule = state.Rule;
+            RuleIf ruleIf = state.RuleIf;
             state.SkippedActions.Clear();
             state.LastAppliedCount = 0;
             state.Message = "";
-            DateTime now = DateTime.Now;
-            state.LastEvaluated = now;
+            state.ConditionTrue = false;
+            state.LastEvaluated = DateTime.Now;
 
             if (!rule.Enabled)
             {
                 state.Phase = RulePhase.Disabled;
-                state.ConditionTrue = false;
-                state.Message = Loc.T("已禁用", "Disabled");
+                state.Message = Loc.T("规则已禁用", "Rule disabled");
+                return;
+            }
+            if (!ruleIf.Enabled)
+            {
+                state.Phase = RulePhase.Disabled;
+                state.Message = Loc.T("IF 已禁用", "IF disabled");
                 return;
             }
 
             string validationError;
-            if (!RuleValidator.Validate(rule, out validationError))
+            if (!RuleValidator.ValidateIf(ruleIf, out validationError))
             {
-                SetPhase(state, RulePhase.Invalid, Loc.T("规则配置不完整：", "Incomplete rule: ") + validationError);
+                SetPhase(state, RulePhase.Invalid, Loc.T("IF 配置不完整：", "Incomplete IF: ") + validationError);
                 return;
             }
 
             Dictionary<string, LoadedTarget> targets = new Dictionary<string, LoadedTarget>();
             bool anyInvalid = false, anyPaused = false;
             string error = "";
-            List<StationRef> targetRefs = CollectTargets(rule);
+            List<StationRef> targetRefs = CollectTargets(ruleIf);
 
             foreach (StationRef target in targetRefs)
             {
@@ -157,7 +182,7 @@ namespace StationLogicRules
                     if (target.EntityId > 0 && existing.Ref.EntityId > 0 && target.EntityId != existing.Ref.EntityId)
                     {
                         anyInvalid = true;
-                        error = Loc.T("同一规则引用了不一致的物流塔身份", "The rule references inconsistent station identities");
+                        error = Loc.T("同一 IF 引用了不一致的物流塔身份", "The IF references inconsistent station identities");
                     }
                     continue;
                 }
@@ -187,7 +212,7 @@ namespace StationLogicRules
 
             bool conditionResult;
             string conditionError;
-            if (!EvaluateNode(rule.Conditions, targets, out conditionResult, out conditionError))
+            if (!EvaluateNode(ruleIf.Conditions, targets, out conditionResult, out conditionError))
             {
                 SetPhase(state, RulePhase.Invalid, conditionError);
                 return;
@@ -201,23 +226,27 @@ namespace StationLogicRules
 
             int applied = 0;
             string actionError = "";
-            for (int ai = 0; ai < rule.Actions.Count; ai++)
+            if (ruleIf.Actions != null)
             {
-                RuleAction action = rule.Actions[ai];
-                LoadedTarget target;
-                if (!targets.TryGetValue(action.Station.Key, out target))
+                for (int ai = 0; ai < ruleIf.Actions.Count; ai++)
                 {
-                    anyInvalid = true;
-                    actionError = Loc.T("找不到动作目标物流塔", "Action target station not found");
-                    continue;
-                }
-                if (ApplyAction(rule, ai, action, target, state, out actionError))
-                {
-                    applied++;
-                }
-                else if (!string.IsNullOrEmpty(actionError))
-                {
-                    state.SkippedActions.Add(actionError);
+                    RuleAction action = ruleIf.Actions[ai];
+                    if (action == null || action.Station == null) continue;
+                    LoadedTarget target;
+                    if (!targets.TryGetValue(action.Station.Key, out target))
+                    {
+                        anyInvalid = true;
+                        actionError = Loc.T("找不到动作目标物流塔", "Action target station not found");
+                        continue;
+                    }
+                    if (ApplyAction(state, ai, action, target, out actionError))
+                    {
+                        applied++;
+                    }
+                    else if (!string.IsNullOrEmpty(actionError))
+                    {
+                        state.SkippedActions.Add(actionError);
+                    }
                 }
             }
             state.LastAppliedCount = applied;
@@ -231,7 +260,7 @@ namespace StationLogicRules
             }
         }
 
-        private void SetPhase(RuleRuntimeState state, RulePhase phase, string message)
+        private void SetPhase(RuleIfRuntimeState state, RulePhase phase, string message)
         {
             RulePhase previous = state.Phase;
             state.Phase = phase;
@@ -239,9 +268,10 @@ namespace StationLogicRules
             if (previous != phase)
             {
                 string ruleName = state.Rule != null && !string.IsNullOrEmpty(state.Rule.Name) ? state.Rule.Name : (state.Rule != null ? state.Rule.Id : "");
+                string ifName = state.RuleIf == null ? "" : " / IF #" + state.RuleIf.Sequence;
                 string label = PhaseLabel(phase);
-                if (phase == RulePhase.Active) LogBuffer.Add("Info", "[Station Logic Rules] " + ruleName + ": " + label + " - " + state.Message, true);
-                else if (phase == RulePhase.Invalid || phase == RulePhase.Paused) LogBuffer.Add("Warning", "[Station Logic Rules] " + ruleName + ": " + label + " - " + state.Message, true);
+                if (phase == RulePhase.Active) LogBuffer.Add("Info", "[Station Logic Rules] " + ruleName + ifName + ": " + label + " - " + state.Message, true);
+                else if (phase == RulePhase.Invalid || phase == RulePhase.Paused) LogBuffer.Add("Warning", "[Station Logic Rules] " + ruleName + ifName + ": " + label + " - " + state.Message, true);
             }
         }
 
@@ -258,13 +288,13 @@ namespace StationLogicRules
             }
         }
 
-        private List<StationRef> CollectTargets(Rule rule)
+        private List<StationRef> CollectTargets(RuleIf ruleIf)
         {
             List<StationRef> result = new List<StationRef>();
-            CollectNodeTargets(rule.Conditions, result);
-            if (rule.Actions != null)
+            CollectNodeTargets(ruleIf.Conditions, result);
+            if (ruleIf.Actions != null)
             {
-                foreach (RuleAction a in rule.Actions)
+                foreach (RuleAction a in ruleIf.Actions)
                 {
                     if (a != null && a.Station != null) result.Add(a.Station);
                 }
@@ -348,7 +378,7 @@ namespace StationLogicRules
             return true;
         }
 
-        private bool ApplyAction(Rule rule, int actionIndex, RuleAction action, LoadedTarget target, RuleRuntimeState state, out string error)
+        private bool ApplyAction(RuleIfRuntimeState state, int actionIndex, RuleAction action, LoadedTarget target, out string error)
         {
             error = "";
             StationComponent station = target.Station;
@@ -358,7 +388,7 @@ namespace StationLogicRules
             {
                 string skipped = Loc.T("动作 #", "Action #") + (actionIndex + 1) + Loc.T(" 跳过：物料不在物流塔中（ID ", " skipped: item not present in station (ID ") + action.ItemId + "）";
                 error = skipped;
-                LogThrottled(rule, actionIndex, skipped);
+                LogThrottled(state, actionIndex, skipped);
                 return false;
             }
 
@@ -370,7 +400,7 @@ namespace StationLogicRules
                 if (!ModeNames.TryToGameMode(action.LocalMode, out requestedLocal))
                 {
                     error = Loc.T("动作 #", "Action #") + (actionIndex + 1) + Loc.T(" 本地模式无效", " has an invalid local mode");
-                    LogThrottled(rule, actionIndex, error);
+                    LogThrottled(state, actionIndex, error);
                     return false;
                 }
                 local = requestedLocal;
@@ -380,7 +410,7 @@ namespace StationLogicRules
                 if (!ModeNames.TryToGameMode(action.RemoteMode, out requestedRemote))
                 {
                     error = Loc.T("动作 #", "Action #") + (actionIndex + 1) + Loc.T(" 星际模式无效", " has an invalid remote mode");
-                    LogThrottled(rule, actionIndex, error);
+                    LogThrottled(state, actionIndex, error);
                     return false;
                 }
                 remote = requestedRemote;
@@ -394,14 +424,14 @@ namespace StationLogicRules
             if (GameMain.mainPlayer == null)
             {
                 error = Loc.T("没有玩家对象，跳过动作 #", "No player object; skipped action #") + (actionIndex + 1);
-                LogThrottled(rule, actionIndex, error);
+                LogThrottled(state, actionIndex, error);
                 return false;
             }
             PlanetTransport transport = target.Factory == null ? null : target.Factory.transport;
             if (transport == null)
             {
                 error = Loc.T("目标物流塔没有行星运输系统", "Target station has no planet transport system");
-                LogThrottled(rule, actionIndex, error);
+                LogThrottled(state, actionIndex, error);
                 return false;
             }
             try
@@ -417,14 +447,14 @@ namespace StationLogicRules
                     string change = Loc.T("已修改 ", "Changed ") + stationLabel + " / " + itemName +
                                     " [" + Loc.T("本地", "local") + " " + oldLocal + "->" + local +
                                     ", " + Loc.T("星际", "remote") + " " + oldRemote + "->" + remote + "]";
-                    LogThrottled(rule, actionIndex, change, "Info");
+                    LogThrottled(state, actionIndex, change, "Info");
                 }
                 return true;
             }
             catch (Exception e)
             {
                 error = Loc.T("动作 #", "Action #") + (actionIndex + 1) + Loc.T(" 执行异常：", " failed: ") + e.Message;
-                LogThrottled(rule, actionIndex, error);
+                LogThrottled(state, actionIndex, error);
                 return false;
             }
         }
@@ -446,14 +476,15 @@ namespace StationLogicRules
             return false;
         }
 
-        private void LogThrottled(Rule rule, int actionIndex, string message, string level = "Warning")
+        private void LogThrottled(RuleIfRuntimeState state, int actionIndex, string message, string level = "Warning")
         {
-            string key = (rule == null ? "" : rule.Id) + "|" + actionIndex + "|" + message;
+            string key = (state == null ? "" : state.Key) + "|" + actionIndex + "|" + message;
             float last;
             float now = Time.unscaledTime;
             if (logTimes.TryGetValue(key, out last) && now - last < 60f) return;
             logTimes[key] = now;
-            string name = rule != null ? rule.Name : "";
+            string name = state == null || state.Rule == null ? "" : state.Rule.Name;
+            if (state != null && state.RuleIf != null) name += " / IF #" + state.RuleIf.Sequence;
             LogBuffer.Add(level, "[Station Logic Rules] " + name + ": " + message, true);
         }
 

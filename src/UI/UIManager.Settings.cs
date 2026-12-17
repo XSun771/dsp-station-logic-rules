@@ -35,7 +35,7 @@ namespace StationLogicRules
         private string BuildConflictsText()
         {
             StringBuilder sb = new StringBuilder();
-            sb.AppendLine(Loc.T("静态冲突列表（含禁用规则；实时标记仅针对启用且条件满足的规则）", "Static conflicts (including disabled rules; live markers only for enabled rules whose conditions are true)"));
+            sb.AppendLine(Loc.T("静态冲突列表（含禁用规则和禁用 IF；实时标记仅针对启用且条件满足的 IF）", "Static conflicts (including disabled rules and IFs; live markers only for enabled IFs whose conditions are true)"));
             sb.AppendLine();
             List<ConflictReport> reports = ConflictAnalyzer.Analyze(Plugin.Engine);
             if (reports.Count == 0)
@@ -52,9 +52,10 @@ namespace StationLogicRules
                 {
                     string ruleName = string.IsNullOrEmpty(w.RuleName) ? Loc.T("未命名规则", "Untitled Rule") : w.RuleName;
                     string flags = "";
-                    if (!w.RuleEnabled) flags += " [" + Loc.T("已禁用", "disabled") + "]";
-                    if (w.RuleEnabled && w.ConditionTrue) flags += " [" + Loc.T("当前生效", "active now") + "]";
-                    sb.AppendLine("    #" + (w.RuleIndex + 1) + " " + ruleName + " (action " + (w.ActionIndex + 1) + ") -> " + ModeLabel(w.Mode) + flags);
+                    if (!w.RuleEnabled) flags += " [" + Loc.T("规则已禁用", "rule disabled") + "]";
+                    if (!w.IfEnabled) flags += " [" + Loc.T("IF 已禁用", "IF disabled") + "]";
+                    if (w.RuleEnabled && w.IfEnabled && w.ConditionTrue) flags += " [" + Loc.T("当前生效", "active now") + "]";
+                    sb.AppendLine("    #" + (w.RuleIndex + 1) + " " + ruleName + " / IF #" + w.IfSequence + " (action " + (w.ActionIndex + 1) + ") -> " + ModeLabel(w.Mode) + flags);
                 }
                 sb.AppendLine();
             }
@@ -72,18 +73,19 @@ namespace StationLogicRules
             }
             else
             {
-                IReadOnlyList<RuleRuntimeState> states = Plugin.Engine.States;
+                IReadOnlyList<RuleIfRuntimeState> states = Plugin.Engine.States;
                 if (states.Count == 0)
                 {
-                    sb.AppendLine(Loc.T("没有规则。", "No rules."));
+                    sb.AppendLine(Loc.T("没有规则或 IF。", "No rules or IF blocks."));
                 }
                 else
                 {
                     for (int i = 0; i < states.Count; i++)
                     {
-                        RuleRuntimeState st = states[i];
+                        RuleIfRuntimeState st = states[i];
                         string name = st.Rule != null && !string.IsNullOrEmpty(st.Rule.Name) ? st.Rule.Name : Loc.T("未命名规则", "Untitled Rule");
-                        sb.AppendLine("#" + (i + 1) + " " + name + "  [" + PhaseLabel(st.Phase) + "]");
+                        string ifLabel = st.RuleIf != null ? " / IF #" + st.RuleIf.Sequence : "";
+                        sb.AppendLine("#" + (st.RuleIndex + 1) + " " + name + ifLabel + "  [" + PhaseLabel(st.Phase) + "]");
                         if (!string.IsNullOrEmpty(st.Message)) sb.AppendLine("    " + st.Message);
                         if (st.LastEvaluated != DateTime.MinValue) sb.AppendLine("    " + Loc.T("上次检查：", "Last checked: ") + st.LastEvaluated.ToString("HH:mm:ss"));
                         if (st.SkippedActions != null && st.SkippedActions.Count > 0)
