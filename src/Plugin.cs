@@ -30,6 +30,7 @@ namespace StationLogicRules
             Engine = new RuleEngine();
             Engine.SetRules(new List<Rule>());
             UI = new UIManager(this);
+            CameraZoomGuard.Apply();
             LogInfo("Station Logic Rules v" + ModInfo.VERSION + " loaded.");
         }
 

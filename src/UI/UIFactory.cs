@@ -180,7 +180,6 @@ namespace StationLogicRules
             Image bg = rt.gameObject.AddComponent<Image>();
             bg.color = new Color(0.03f, 0.05f, 0.06f, 0.55f);
             bg.raycastTarget = true;
-            RectMask2D mask = rt.gameObject.AddComponent<RectMask2D>();
             ScrollRect scroll = rt.gameObject.AddComponent<ScrollRect>();
             scroll.horizontal = false;
             scroll.vertical = true;
@@ -188,7 +187,20 @@ namespace StationLogicRules
             scroll.scrollSensitivity = 32f;
             scroll.inertia = true;
 
-            RectTransform c = CreateRect(rt, "Content");
+            const float scrollbarWidth = 16f;
+            const float scrollbarGap = 4f;
+
+            RectTransform viewport = CreateRect(rt, "Viewport");
+            viewport.anchorMin = Vector2.zero;
+            viewport.anchorMax = Vector2.one;
+            viewport.offsetMin = Vector2.zero;
+            viewport.offsetMax = new Vector2(-(scrollbarWidth + scrollbarGap), 0f);
+            Image viewportBg = viewport.gameObject.AddComponent<Image>();
+            viewportBg.color = new Color(0f, 0f, 0f, 0f);
+            viewportBg.raycastTarget = false;
+            viewport.gameObject.AddComponent<RectMask2D>();
+
+            RectTransform c = CreateRect(viewport, "Content");
             c.anchorMin = new Vector2(0f, 1f);
             c.anchorMax = new Vector2(1f, 1f);
             c.pivot = new Vector2(0.5f, 1f);
@@ -208,8 +220,46 @@ namespace StationLogicRules
             fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
             fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
+            RectTransform scrollbarRt = CreateRect(rt, "VerticalScrollbar");
+            scrollbarRt.anchorMin = new Vector2(1f, 0f);
+            scrollbarRt.anchorMax = new Vector2(1f, 1f);
+            scrollbarRt.pivot = new Vector2(1f, 0.5f);
+            scrollbarRt.anchoredPosition = Vector2.zero;
+            scrollbarRt.sizeDelta = new Vector2(scrollbarWidth, 0f);
+            Image scrollbarBg = scrollbarRt.gameObject.AddComponent<Image>();
+            scrollbarBg.color = new Color(0.02f, 0.035f, 0.04f, 0.9f);
+            scrollbarBg.raycastTarget = true;
+
+            Scrollbar scrollbar = scrollbarRt.gameObject.AddComponent<Scrollbar>();
+            scrollbar.direction = Scrollbar.Direction.BottomToTop;
+            scrollbar.size = 0.2f;
+            scrollbar.value = 1f;
+            scrollbar.numberOfSteps = 0;
+
+            RectTransform slidingArea = CreateRect(scrollbarRt, "SlidingArea");
+            slidingArea.anchorMin = Vector2.zero;
+            slidingArea.anchorMax = Vector2.one;
+            slidingArea.offsetMin = new Vector2(2f, 2f);
+            slidingArea.offsetMax = new Vector2(-2f, -2f);
+            Image slideHit = slidingArea.gameObject.AddComponent<Image>();
+            slideHit.color = new Color(0f, 0f, 0f, 0.001f);
+            slideHit.raycastTarget = true;
+
+            RectTransform handle = CreateRect(slidingArea, "Handle");
+            handle.anchorMin = Vector2.zero;
+            handle.anchorMax = Vector2.one;
+            handle.offsetMin = Vector2.zero;
+            handle.offsetMax = Vector2.zero;
+            Image handleImg = handle.gameObject.AddComponent<Image>();
+            handleImg.color = Theme.ButtonSelected;
+            handleImg.raycastTarget = true;
+            scrollbar.handleRect = handle;
+            scrollbar.targetGraphic = handleImg;
+
+            scroll.viewport = viewport;
             scroll.content = c;
-            scroll.viewport = rt;
+            scroll.verticalScrollbar = scrollbar;
+            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
             content = c;
             return scroll;
         }
