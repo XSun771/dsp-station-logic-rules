@@ -5,6 +5,38 @@ All notable changes to Station Logic Rules are documented here.
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-17
+
+### 中文
+
+- 一条规则现在可以包含多个 IF 块，每个 IF 有自己的条件树、动作列表和启用开关。
+- IF 使用稳定序号，全局身份为“规则 ID + IF 序号”；支持 IF 重排、删除后序号不复用。
+- 执行引擎按 IF 独立评估；某个 IF 暂停或无效不会阻止同规则的其他 IF。
+- 冲突检查、运行状态和日志按 IF 展示。
+- 规则 JSON 格式升级为 schemaVersion 2；旧格式不兼容、不做迁移，需要重新编写规则。
+- 保存校验失败时，规则页会显示具体错误信息（包含 IF 序号），不再被“有未保存的修改”覆盖。
+- 规则编辑区、规则列表、冲突/状态/设置页以及物流塔选择器增加纵向滚动条。
+- 打开模组窗口时禁用鼠标滚轮导致的游戏视角缩放，关闭窗口后恢复。
+
+### English
+
+- A rule can now contain multiple IF blocks, each with its own condition tree,
+  action list and enabled switch.
+- IF blocks use stable sequence numbers and are globally identified by
+  rule ID + IF sequence. IFs can be reordered without changing their numbers;
+  deleted sequence numbers are not reused.
+- The engine evaluates each IF independently; a paused or invalid IF no longer
+  blocks other IFs in the same rule.
+- Conflicts, runtime status and logs now identify IF blocks.
+- Rule JSON is schemaVersion 2. The old format is not compatible or migrated;
+  rules must be recreated.
+- Save validation errors are now shown on the Rules page (including the IF
+  sequence), instead of being hidden behind "Unsaved changes".
+- Added visible vertical scrollbars to the rule editor, rule list,
+  conflicts/status/settings pages and station picker.
+- Mouse-wheel camera zoom is disabled while the mod window is open and restored
+  when it closes.
+
 ## [1.0.2] - 2026-12-17
 
 ### 中文

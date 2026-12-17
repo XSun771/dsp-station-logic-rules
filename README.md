@@ -1,6 +1,6 @@
 # Station Logic Rules / 物流塔条件规则
 
-Version **1.0.2** · GUID `top.valiantxaiver.stationlogicrules`
+Version **1.0.3** · GUID `top.valiantxaiver.stationlogicrules`
 
 Repository: <https://github.com/XSun771/dsp-station-logic-rules>
 
@@ -10,22 +10,23 @@ Current long-lived branches / 当前长期分支:
 
 - `main` — stable and release-ready / 稳定分支（默认）
 - `develop` — integration branch for ongoing work / 集成分支
-- `release/v1.0.2` — release stabilization branch for v1.0.2 / v1.0.2 发布稳定分支
+- `release/v1.0.3` — release stabilization branch for v1.0.3 / v1.0.3 发布稳定分支
+- `release/v1.0.2` — preserved v1.0.2 release branch / 保留的 v1.0.2 发布分支
 - `release/v1.0.1` — preserved v1.0.1 release branch / 保留的 v1.0.1 发布分支
 - `release/v1.0.0` — preserved v1.0.0 release branch / 保留的 v1.0.0 发布分支
 
-`main`, `develop` and `release/v1.0.2` carry v1.0.2; `release/v1.0.1` is kept at
-v1.0.1 and `release/v1.0.0` is kept at v1.0.0. No tag or GitHub Release has been
-created yet. See `CONTRIBUTING.md` for the full branch workflow.
+`main`, `develop` and `release/v1.0.3` carry v1.0.3; older release branches are
+preserved at their respective versions. No tag or GitHub Release has been created
+yet. See `CONTRIBUTING.md` for the full branch workflow.
 
-`main`、`develop` 和 `release/v1.0.2` 当前为 v1.0.2；`release/v1.0.1` 保留
-v1.0.1，`release/v1.0.0` 保留 v1.0.0 基线。尚未创建 tag 或 GitHub Release。
-完整协作流程见 `CONTRIBUTING.md`。
+`main`、`develop` 和 `release/v1.0.3` 当前为 v1.0.3；旧 release 分支保留各自
+版本。尚未创建 tag 或 GitHub Release。完整协作流程见 `CONTRIBUTING.md`。
 
 A BepInEx 5 mod for Dyson Sphere Program that lets you write conditional rules for
 Planetary Logistics Stations (PLS) and Interstellar Logistics Stations (ILS).
-When the conditions of a rule are true, the mod sets the selected item's local
-and/or remote logistics mode (Supply / Demand / Storage).
+A rule can contain multiple independent IF blocks. When an IF block's conditions
+are true, the mod sets the selected item's local and/or remote logistics mode
+(Supply / Demand / Storage).
 
 Tested on Dyson Sphere Program **0.10.35.29659** with **BepInEx 5.4.23.3**.
 Designed for single-player; Nebula multiplayer is not specifically supported.
@@ -55,11 +56,22 @@ Designed for single-player; Nebula multiplayer is not specifically supported.
 - 打开行星/星际物流塔窗口时，窗口标题栏会出现 **「规则」** 按钮；点击它会打开
   规则界面，并自动新建一条条件/动作都已填入该物流塔的草稿规则。
 - 界面有四个页签：**规则 / 冲突检查 / 设置 / 运行状态与日志**。
+- 规则编辑区、规则列表、冲突/状态/设置页和物流塔选择器都有可见的纵向滚动条；
+- 打开模组窗口时，鼠标滚轮不会缩放游戏视角，滚轮用于滚动界面内容；关闭窗口后恢复视角缩放。
 - 关闭窗口可用右上角 ×，也可以再次按快捷键或按 Esc（焦点在输入框时不会触发）。
 
 ### 规则
 
-每条规则包含名称、启用状态、顺序、条件树和动作列表。
+每条规则包含名称、启用状态、顺序，以及一个或多个 IF 块。每个 IF 块包含稳定的
+IF 序号、自己的启用状态、条件树和动作列表。
+
+IF 与顺序：
+
+- 界面中 IF 块从上到下排列，并按这个顺序执行；
+- IF 的序号（`IF #<sequence>`）是稳定身份，重排不会改变序号；
+- 删除 IF 后序号不复用；新建 IF 使用下一个稳定序号；
+- 每个 IF 都有独立的启用/禁用开关，规则本身仍有一个总开关；
+- IF 的全局唯一身份由 `<规则ID>:<IF序号>` 组成。
 
 条件树：
 
@@ -84,11 +96,13 @@ Designed for single-player; Nebula multiplayer is not specifically supported.
 ### 执行语义
 
 - 规则只在界面上点击 **保存并应用** 后生效；未保存的编辑不会执行。
-- 条件为 true 时，按当前检查周期持续强制写入指定模式；
-- 条件为 false 后，保持最后一次写入的模式，不自动恢复；
-- 禁用或删除规则后，也保持最后写入的模式；
-- 多条规则按列表顺序执行，后面的规则覆盖前面的规则；一条规则内的多个动作按列表
-  顺序执行；
+- 规则按列表顺序执行；同一规则内 IF 按从上到下顺序执行，每个 IF 内的动作按动作列表顺序执行；
+- 后执行的规则/IF/动作覆盖先执行的模式；
+- 某个 IF 条件为 true 时，按当前检查周期持续强制写入该 IF 指定的模式；
+- IF 条件为 false 后，保持最后一次写入的模式，不自动恢复；
+- 禁用或删除规则/IF 后，也保持最后写入的模式；
+- 某个 IF 的目标未加载时，仅该 IF 暂停；目标站失效时仅该 IF 无效；其他 IF 继续评估；
+- 规则禁用时所有 IF 停用；IF 独立禁用不影响同规则其他 IF；
 - 默认检查间隔 0.5 秒，可在设置中调整为 0.1–5 秒；
 - 只有存档已加载且游戏未暂停时才评估；暂停时会停止评估，恢复后继续；
 - 规则没有权限或距离限制，它只调用游戏自身的物流塔设置接口
@@ -103,12 +117,12 @@ Designed for single-player; Nebula multiplayer is not specifically supported.
   - 行星物流塔的数据只在星球加载时存在；第一次见过后会缓存，之后即使星球
     未加载也可以在列表中选中；
   - 星际物流塔会从全局站池中缓存；
-  - 只要规则引用的**任一物流塔所在星球当前未加载**，整条规则暂停；星际物流塔
-    也同样按未加载暂停；
-  - 星球加载后规则自动恢复评估；
+  - 只要某个 IF 引用的**任一物流塔所在星球当前未加载**，仅该 IF 暂停；星际物流塔
+    也同样按 IF 暂停；
+  - 星球加载后该 IF 自动恢复评估；
   - 规则用稳定 ID 定位物流塔。**改名不会使规则失效**，界面显示和日志会使用缓存
-    中刷新的名称；站被拆毁或重建、ID/实体身份不匹配时，规则标记为无效。
-- 目标星球或站信息缓存缺失时，规则可能无效或暂停；运行状态页会显示原因。
+    中刷新的名称；站被拆毁或重建、ID/实体身份不匹配时，该 IF 标记为无效。
+- 目标星球或站信息缓存缺失时，该 IF 可能无效或暂停；运行状态页会显示原因。
 - 「设置」页可以查看缓存数量、刷新缓存或清空缓存。清空缓存只会删除缓存文件，
   不会删除规则；未加载星球上的目标要重新访问/加载后才能继续解析。
 
@@ -133,32 +147,20 @@ BepInEx\config\top.valiantxaiver.stationlogicrules\saves\<存档名>.stations.js
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "rules": [
     {
+      "id": "181bdb8c63984c989e564c018977563d",
       "name": "Example rule",
       "enabled": true,
-      "conditions": {
-        "kind": "group",
-        "groupOp": "AND",
-        "children": [
-          {
-            "kind": "condition",
-            "station": {
-              "planetId": 100,
-              "isStellar": false,
-              "localId": 1,
-              "globalId": 0,
-              "entityId": 1,
-              "name": ""
-            },
-            "itemId": 1001,
-            "comparator": ">=",
-            "threshold": 1000
-          },
-          {
+      "nextIfSequence": 3,
+      "ifs": [
+        {
+          "sequence": 1,
+          "enabled": true,
+          "conditions": {
             "kind": "group",
-            "groupOp": "OR",
+            "groupOp": "AND",
             "children": [
               {
                 "kind": "condition",
@@ -170,27 +172,37 @@ BepInEx\config\top.valiantxaiver.stationlogicrules\saves\<存档名>.stations.js
                   "entityId": 1,
                   "name": ""
                 },
-                "itemId": 1002,
-                "comparator": "<",
-                "threshold": 10
+                "itemId": 1001,
+                "comparator": ">=",
+                "threshold": 1000
               }
             ]
-          }
-        ]
-      },
-      "actions": [
-        {
-          "station": {
-            "planetId": 100,
-            "isStellar": false,
-            "localId": 1,
-            "globalId": 0,
-            "entityId": 1,
-            "name": ""
           },
-          "itemId": 1001,
-          "localMode": "Supply",
-          "remoteMode": "NoChange"
+          "actions": [
+            {
+              "station": {
+                "planetId": 100,
+                "isStellar": false,
+                "localId": 1,
+                "globalId": 0,
+                "entityId": 1,
+                "name": ""
+              },
+              "itemId": 1001,
+              "localMode": "Supply",
+              "remoteMode": "NoChange"
+            }
+          ]
+        },
+        {
+          "sequence": 2,
+          "enabled": false,
+          "conditions": {
+            "kind": "group",
+            "groupOp": "AND",
+            "children": []
+          },
+          "actions": []
         }
       ]
     }
@@ -202,17 +214,25 @@ BepInEx\config\top.valiantxaiver.stationlogicrules\saves\<存档名>.stations.js
   `comparator`/`threshold`。
 - 动作模式字符串：`NoChange`（不修改）、`Supply`（供应）、`Demand`（需求）、
   `Storage`（仓储，对应 `ELogisticStorage.None`）。
-- 规则缺少 `id` 时会自动生成。保存时会校验所有**启用**规则：至少一个完整条件、
-  至少一个完整动作；禁用规则可以暂时不完整，但启用前需要补全。
+- `ifs` 是规则的 IF 列表；每个 IF 有稳定的 `sequence`、自己的 `enabled`、`conditions`
+  和 `actions`；
+- `nextIfSequence` 是下一个可用 IF 序号；手工编辑时应保证它大于已有最大 `sequence`；
+- 规则缺少 `id` 时会自动生成；缺少或重复的 IF 序号会在归一化时修复；
+- 保存时会校验所有启用的规则：每个**启用的 IF** 必须有完整条件和至少一个完整动作；
+  禁用的 IF 可以暂时不完整；规则禁用时跳过校验；
+- 规则至少应保留一个 IF；界面禁止删除最后一个 IF；
+- **schemaVersion 2 是当前唯一支持的格式**。旧 v1 格式（规则根级的 `conditions`/
+  `actions`）不再兼容、不做迁移，也不会被加载为规则；请重新编写规则。
 
 ### 冲突检查
 
 - 静态列表按 `物流塔 + 物料 + 本地/星际字段` 分组；
-- 列出所有已保存规则（包括禁用规则，禁用项会标记）；
+- 列出所有已保存规则和 IF 块（包括禁用的规则/IF，禁用项会标记）；
 - 同一目标有多个写入者时：模式相同标为 **重复**，模式不同标为 **冲突**；
-- 启用且条件当前为真的规则会标记 **当前生效**；
+- 规则和 IF 都启用且条件当前为真的 IF 会标记 **当前生效**；
+- 冲突写入者显示为“规则名 / IF #序号 / 动作 #序号”；
 - 实时标记只在冲突检查页打开时计算；
-- 模组**不会自动解决冲突、禁用规则或覆盖排序**，只显示供你手动检查。
+- 模组**不会自动解决冲突、禁用规则/IF 或覆盖排序**，只显示供你手动检查。
 
 ### 限制
 
@@ -221,15 +241,16 @@ BepInEx\config\top.valiantxaiver.stationlogicrules\saves\<存档名>.stations.js
 - 条件没有 NOT，不支持任意布尔表达式解析器；阈值为固定整数。
 - 条件读取的是物流塔当前库存总数；不提供“在途数量”或速率条件。
 - 动作不会自动添加缺失的物料槽位，也不会把物料从槽位移除；这些情况会跳过并提示。
-- 未加载星球上的星际物流塔虽然能从全局站池读到，但按本模组语义仍会暂停规则。
+- 未加载星球上的星际物流塔虽然能从全局站池读到，但按本模组语义仍会暂停其所在 IF。
 - 站缓存只保存模组曾经见过的站；从未加载过的行星物流塔不会凭空出现在列表中。
+- 不支持旧 v1 规则 JSON，不提供迁移；旧规则需要在新版本中重新编写。
 
 ### 设置与日志
 
 - 快捷键、语言（自动/中文/English）、检查间隔保存在 BepInEx 配置文件中；
 - 规则页的「保存并应用」是唯一让界面修改生效的操作；
-- 运行状态页显示每条规则的状态、上次检查时间、跳过的动作以及最近日志；
-- 规则模式发生变化时会写入日志（带限频）；缺物料、无效目标等警告也会记录；
+- 运行状态页按规则分组，显示每个 IF 的状态、上次检查时间、跳过的动作以及最近日志；
+- 规则和 IF 模式发生变化时会写入日志（带限频）；缺物料、无效目标等警告也会记录；
 - 日志同时写入 BepInEx 日志。
 
 ### 项目结构与分支协作
@@ -251,12 +272,12 @@ LICENSE               MIT 许可证
 
 - `main`：稳定分支和 GitHub 默认分支；保存经过验证的版本。日常功能不要直接提交到这里。
 - `develop`：集成分支；新功能可从它切出 `feature/*`，开发完成后通过 Pull Request 合并回来；小型修复和文档也可以直接合并到 `develop`。
-- `release/v1.0.2`：v1.0.2 的发布稳定分支；只接收发布阻塞修复、文档和版本相关改动，验证后合并到 `main` 并回并 `develop`。
+- `release/v1.0.3`：v1.0.3 的发布稳定分支；只接收发布阻塞修复、文档和版本相关改动，验证后合并到 `main` 并回并 `develop`。
+- `release/v1.0.2`：保留的 v1.0.2 发布分支，内容停留在 v1.0.2。
 - `release/v1.0.1`：保留的 v1.0.1 发布分支，内容停留在 v1.0.1。
 - `release/v1.0.0`：保留的 v1.0.0 发布分支，内容停留在 v1.0.0。
 
-`main`、`develop` 和 `release/v1.0.2` 当前为 v1.0.2；`release/v1.0.1` 保留
-v1.0.1，`release/v1.0.0` 保留 v1.0.0。尚未创建 tag 或 GitHub Release。完整的命令示例、发布步骤、提交约定和 PR 要求见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+`main`、`develop` 和 `release/v1.0.3` 当前为 v1.0.3；旧 release 分支保留各自版本。尚未创建 tag 或 GitHub Release。完整的命令示例、发布步骤、提交约定和 PR 要求见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ### 构建
 
@@ -301,12 +322,28 @@ needed.
 - When a PLS/ILS window is open, a **Rules** button appears in its title bar. It
   opens the rule UI and creates a draft rule with that station already filled in.
 - The window has four tabs: **Rules / Conflicts / Settings / Status & Log**.
+- The rule editor, rule list, conflicts/status/settings pages and station picker
+  each have a visible vertical scrollbar.
+- While the mod window is open, the mouse wheel scrolls the UI and does not zoom
+  the game camera; camera zoom returns to normal when the window closes.
 - Close it with the ×, the hotkey again, or Esc (Esc is ignored while an input
   field has focus).
 
 ### Rules
 
-A rule contains a name, enabled flag, order, a condition tree and an action list.
+A rule contains a name, an enabled flag, an order, and one or more IF blocks. Each
+IF block has a stable sequence number, its own enabled flag, a condition tree and
+an action list.
+
+IF blocks and ordering:
+
+- IF blocks are displayed top to bottom and execute in that order.
+- The IF number (`IF #<sequence>`) is a stable identity; reordering does not change
+  it.
+- Deleted sequence numbers are not reused; a new IF receives the next stable
+  sequence number.
+- Each IF has its own enabled/disabled switch; the rule also has a master switch.
+- The global identity of an IF is `<ruleId>:<sequence>`.
 
 Condition tree:
 
@@ -333,12 +370,17 @@ Actions:
 ### Execution semantics
 
 - Only rules saved with **Save & Apply** run; unsaved edits never execute.
-- While conditions are true, modes are enforced on every evaluation interval.
-- When conditions become false, the last written modes are kept; there is no
-  automatic restore.
-- Disabling or deleting a rule also leaves the last written modes unchanged.
-- Rules execute in list order; later rules override earlier rules. Actions inside
-  a rule execute in list order.
+- Rules execute in list order; IF blocks within a rule execute from top to bottom;
+  actions within each IF execute in list order. Later rules, IFs or actions override
+  earlier ones.
+- While an IF's conditions are true, modes are enforced on every evaluation
+  interval.
+- When an IF's conditions become false, the last written modes are kept; there is
+  no automatic restore.
+- Disabling or deleting a rule or IF leaves the last written modes unchanged.
+- If an IF's target planet is not loaded, only that IF pauses; if a target station
+  is invalid, only that IF becomes invalid. Other IFs continue.
+- Disabling the rule disables all IFs; disabling one IF does not affect the others.
 - The evaluation interval defaults to 0.5 seconds and is configurable from
   0.1–5 seconds.
 - Evaluation runs only when a save is loaded and the game is not paused. While
@@ -356,13 +398,13 @@ Actions:
   - A PLS exists only while its planet is loaded. After it has been seen once, it
     remains selectable while unloaded.
   - ILS stations are also cached from the global station pool.
-  - If **any target station's planet is not loaded**, the entire rule pauses,
-    including ILS targets.
-  - The rule resumes when the planet is loaded.
+  - If **any target station's planet of an IF is not loaded**, only that IF pauses,
+    including ILS targets in that IF.
+  - The IF resumes when the planet is loaded.
   - Rules bind stations by stable IDs. **Renaming a station does not break a
     rule**; displayed/logged names use the refreshed cache. A station that was
-    dismantled/rebuilt or whose identity no longer matches is marked invalid.
-- Missing targets/cache entries can make a rule invalid or paused; the Status tab
+    dismantled/rebuilt or whose identity no longer matches marks that IF invalid.
+- Missing targets/cache entries can make an IF invalid or paused; the Status tab
   explains the state.
 - The Settings tab shows the cache count and offers Refresh/Clear. Clearing the
   cache does not delete rules; targets on unloaded planets need to be visited
@@ -390,32 +432,20 @@ BepInEx\config\top.valiantxaiver.stationlogicrules\saves\<save name>.stations.js
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "rules": [
     {
+      "id": "181bdb8c63984c989e564c018977563d",
       "name": "Example rule",
       "enabled": true,
-      "conditions": {
-        "kind": "group",
-        "groupOp": "AND",
-        "children": [
-          {
-            "kind": "condition",
-            "station": {
-              "planetId": 100,
-              "isStellar": false,
-              "localId": 1,
-              "globalId": 0,
-              "entityId": 1,
-              "name": ""
-            },
-            "itemId": 1001,
-            "comparator": ">=",
-            "threshold": 1000
-          },
-          {
+      "nextIfSequence": 3,
+      "ifs": [
+        {
+          "sequence": 1,
+          "enabled": true,
+          "conditions": {
             "kind": "group",
-            "groupOp": "OR",
+            "groupOp": "AND",
             "children": [
               {
                 "kind": "condition",
@@ -427,27 +457,37 @@ BepInEx\config\top.valiantxaiver.stationlogicrules\saves\<save name>.stations.js
                   "entityId": 1,
                   "name": ""
                 },
-                "itemId": 1002,
-                "comparator": "<",
-                "threshold": 10
+                "itemId": 1001,
+                "comparator": ">=",
+                "threshold": 1000
               }
             ]
-          }
-        ]
-      },
-      "actions": [
-        {
-          "station": {
-            "planetId": 100,
-            "isStellar": false,
-            "localId": 1,
-            "globalId": 0,
-            "entityId": 1,
-            "name": ""
           },
-          "itemId": 1001,
-          "localMode": "Supply",
-          "remoteMode": "NoChange"
+          "actions": [
+            {
+              "station": {
+                "planetId": 100,
+                "isStellar": false,
+                "localId": 1,
+                "globalId": 0,
+                "entityId": 1,
+                "name": ""
+              },
+              "itemId": 1001,
+              "localMode": "Supply",
+              "remoteMode": "NoChange"
+            }
+          ]
+        },
+        {
+          "sequence": 2,
+          "enabled": false,
+          "conditions": {
+            "kind": "group",
+            "groupOp": "AND",
+            "children": []
+          },
+          "actions": []
         }
       ]
     }
@@ -459,21 +499,33 @@ BepInEx\config\top.valiantxaiver.stationlogicrules\saves\<save name>.stations.js
   use `comparator`/`threshold`.
 - Action mode strings: `NoChange`, `Supply`, `Demand`, `Storage` (Storage maps to
   `ELogisticStorage.None`).
-- Missing rule IDs are generated automatically. On save, every **enabled** rule is
-  validated: at least one complete condition and at least one complete action.
-  Disabled rules may be temporarily incomplete, but must be completed before they
-  can be enabled and saved.
+- `ifs` is the rule's IF list. Each IF has a stable `sequence`, its own `enabled`,
+  `conditions` and `actions`.
+- `nextIfSequence` is the next available IF number; when editing JSON by hand, keep
+  it greater than the largest existing `sequence`.
+- Missing rule IDs are generated automatically; missing or duplicate IF sequence
+  numbers are repaired during normalization.
+- On save, every enabled rule is validated: each **enabled IF** must have a
+  complete condition tree and at least one complete action. Disabled IFs may be
+  incomplete. Disabled rules skip validation.
+- A rule should keep at least one IF; the UI prevents removing the last one.
+- **schemaVersion 2 is the only supported format.** The old v1 format (rule-level
+  `conditions`/`actions`) is not compatible, is not migrated, and is not loaded as
+  rules; recreate the rules.
 
 ### Conflicts
 
 - Static groups are keyed by `station + item + local/remote field`;
-- All saved rules are listed, including disabled rules (marked as disabled);
+- All saved rules and IFs are listed, including disabled rules/IFs (marked as
+  disabled);
 - Multiple writers to the same target are **duplicate** when their modes match and
   **conflict** when their modes differ;
-- Enabled rules whose conditions are currently true are marked **active now**;
+- IFs whose rule and IF are both enabled and whose conditions are currently true
+  are marked **active now**;
+- Conflict writers are shown as `rule name / IF #sequence / action #N`;
 - Live markers are computed only while the Conflicts tab is open;
-- The mod **never auto-resolves conflicts, disables rules, or rewrites rule order**.
-  It only displays them for manual inspection.
+- The mod **never auto-resolves conflicts, disables rules/IFs, or rewrites rule
+  order**. It only displays them for manual inspection.
 
 ### Limitations
 
@@ -484,10 +536,12 @@ BepInEx\config\top.valiantxaiver.stationlogicrules\saves\<save name>.stations.js
   or rate condition.
 - Actions do not add missing item slots and do not remove item slots; those cases
   are skipped and reported.
-- ILS targets on unloaded planets pause even though their data is available in the
-  global pool, matching the requested “target planet not loaded” rule.
+- ILS targets on unloaded planets pause their IF even though their data is available
+  in the global pool, matching the requested “target planet not loaded” rule.
 - The station cache only contains stations the mod has seen; an unvisited planet's
   PLS does not appear out of nowhere.
+- Old v1 rule JSON is not supported and has no migration; recreate old rules in the
+  new version.
 
 ### Settings and logs
 
@@ -495,8 +549,8 @@ BepInEx\config\top.valiantxaiver.stationlogicrules\saves\<save name>.stations.js
   BepInEx config file.
 - Save & Apply in the Rules tab is the only action that makes unsaved UI edits
   active.
-- The Status & Log tab shows each rule's phase, last check, skipped actions and
-  recent log entries.
+- The Status & Log tab groups states by rule and shows each IF's phase, last check,
+  skipped actions and recent log entries.
 - Mode changes are logged (rate-limited); warnings such as missing item slots and
   invalid targets are also logged.
 - Logs are also written to the BepInEx log.
@@ -520,14 +574,15 @@ Branch summary:
 
 - `main`: stable branch and GitHub default; holds validated versions. Avoid direct day-to-day feature commits.
 - `develop`: integration branch; new features may use `feature/*` branches and merge back through a Pull Request; small fixes and documentation can go directly into `develop`.
-- `release/v1.0.2`: release stabilization branch for v1.0.2; accepts release-blocking fixes, documentation and version work, then merges into `main` and back into `develop`.
+- `release/v1.0.3`: release stabilization branch for v1.0.3; accepts release-blocking fixes, documentation and version work, then merges into `main` and back into `develop`.
+- `release/v1.0.2`: preserved v1.0.2 release branch, kept at v1.0.2.
 - `release/v1.0.1`: preserved v1.0.1 release branch, kept at v1.0.1.
 - `release/v1.0.0`: preserved v1.0.0 release branch, kept at v1.0.0.
 
-`main`, `develop` and `release/v1.0.2` currently carry v1.0.2; `release/v1.0.1` is
-kept at v1.0.1 and `release/v1.0.0` is kept at v1.0.0. No tag or GitHub Release
-has been created yet. See [CONTRIBUTING.md](CONTRIBUTING.md) for command examples,
-release steps, commit conventions and PR requirements.
+`main`, `develop` and `release/v1.0.3` currently carry v1.0.3; older release
+branches remain at their respective versions. No tag or GitHub Release has been
+created yet. See [CONTRIBUTING.md](CONTRIBUTING.md) for command examples, release
+steps, commit conventions and PR requirements.
 
 ### Building
 

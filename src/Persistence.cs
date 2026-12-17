@@ -12,7 +12,7 @@ namespace StationLogicRules
         public const string GUID = "top.valiantxaiver.stationlogicrules";
         public const string NAME = "Station Logic Rules";
         public const string NAME_ZH = "物流塔条件规则";
-        public const string VERSION = "1.0.2";
+        public const string VERSION = "1.0.3";
     }
 
     public static class ModPaths
