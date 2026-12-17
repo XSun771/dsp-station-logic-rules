@@ -5,6 +5,21 @@ All notable changes to Station Logic Rules are documented here.
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-17
+
+### 中文
+
+- 修复规则管理窗口右上角关闭按钮超出标题栏的问题。
+- 调整物流塔窗口的“规则”按钮：改为紧凑的深色原生风样式，并按原生标题栏图标
+  的实际边界放到其左侧，避免遮挡原生图标。
+
+### English
+
+- Fixed the rule window's top-right close button extending outside the title bar.
+- Reworked the logistics station "Rules" button into a compact dark native-style
+  control placed to the left of the native title-bar icons instead of overlapping
+  them.
+
 ## [1.0.1] - 2026-12-17
 
 ### 中文
