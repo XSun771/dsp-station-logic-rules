@@ -133,8 +133,8 @@ namespace StationLogicRules
             Button close = UIFactory.CreateButton(titleBar.transform, "Close", "×", () => Hide(), 20);
             close.GetComponent<Image>().color = new Color(0.18f, 0.12f, 0.12f, 1f);
             RectTransform closeRt = close.GetComponent<RectTransform>();
-            closeRt.anchorMin = new Vector2(1f, 0f);
-            closeRt.anchorMax = new Vector2(1f, 1f);
+            closeRt.anchorMin = new Vector2(1f, 0.5f);
+            closeRt.anchorMax = new Vector2(1f, 0.5f);
             closeRt.pivot = new Vector2(1f, 0.5f);
             closeRt.anchoredPosition = new Vector2(-8f, 0f);
             closeRt.sizeDelta = new Vector2(44f, 34f);
@@ -492,13 +492,13 @@ namespace StationLogicRules
                     if (stationEntryButton != null) UnityEngine.Object.Destroy(stationEntryButton.gameObject);
                     stationEntryWindow = window;
                     if (entryCanvas == null) return;
-                    stationEntryButton = UIFactory.CreateButton(entryCanvas.transform, "StationLogicRulesEntry", Loc.T("规则", "Rules"), OpenFromCurrentStation, 13);
-                    stationEntryButton.GetComponent<Image>().color = Theme.ButtonSelected;
+                    stationEntryButton = UIFactory.CreateButton(entryCanvas.transform, "StationLogicRulesEntry", Loc.T("规则", "Rules"), OpenFromCurrentStation, 11);
+                    stationEntryButton.GetComponent<Image>().color = Theme.ButtonBg;
                     RectTransform rt = stationEntryButton.GetComponent<RectTransform>();
                     rt.anchorMin = new Vector2(0.5f, 0.5f);
                     rt.anchorMax = new Vector2(0.5f, 0.5f);
                     rt.pivot = new Vector2(1f, 1f);
-                    rt.sizeDelta = new Vector2(78f, 30f);
+                    rt.sizeDelta = new Vector2(48f, 20f);
                 }
                 if (stationEntryButton != null)
                 {
@@ -515,16 +515,43 @@ namespace StationLogicRules
                     Canvas stationCanvas = window.GetComponentInParent<Canvas>();
                     Vector2 stationScreenTR = RectTransformUtility.WorldToScreenPoint(stationCanvas != null ? stationCanvas.worldCamera : null, windowCorners[2]);
                     float scale = Mathf.Max(0.01f, entryCanvas.scaleFactor);
-                    float widthPx = 128f;
-                    float heightPx = 54f;
-                    Vector2 screenTopRight = new Vector2(stationScreenTR.x - 120f, stationScreenTR.y - 8f);
+                    RectTransform buttonRt = stationEntryButton.GetComponent<RectTransform>();
+                    buttonRt.sizeDelta = new Vector2(48f, 20f);
+                    float buttonHeightPx = buttonRt.sizeDelta.y * scale;
+                    float gapPx = 6f * scale;
+                    // Fallback position when the native title-bar icon cannot be found.
+                    Vector2 screenTopRight = new Vector2(stationScreenTR.x - 100f * scale, stationScreenTR.y - 6f * scale);
+
+                    // The native menu icon is the leftmost button in the top-right
+                    // icon cluster. Place our button to its left so it neither covers
+                    // the menu icon nor the native close button.
+                    try
+                    {
+                        UIGenericMenuButton menu = window.menuButton;
+                        RectTransform menuRect = menu != null && menu.gameObject.activeInHierarchy ? menu.transform as RectTransform : null;
+                        if (menuRect != null)
+                        {
+                            Vector3[] menuCorners = new Vector3[4];
+                            menuRect.GetWorldCorners(menuCorners);
+                            Camera stationCamera = stationCanvas != null ? stationCanvas.worldCamera : null;
+                            Vector2 menuBL = RectTransformUtility.WorldToScreenPoint(stationCamera, menuCorners[0]);
+                            Vector2 menuTR = RectTransformUtility.WorldToScreenPoint(stationCamera, menuCorners[2]);
+                            if (menuTR.x > menuBL.x && menuTR.y > menuBL.y)
+                            {
+                                float centerY = (menuBL.y + menuTR.y) * 0.5f;
+                                screenTopRight = new Vector2(menuBL.x - gapPx, centerY + buttonHeightPx * 0.5f);
+                            }
+                        }
+                    }
+                    catch
+                    {
+                    }
+
                     Vector2 localPoint;
                     if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(parentRect, screenTopRight, null, out localPoint))
                     {
                         return;
                     }
-                    RectTransform buttonRt = stationEntryButton.GetComponent<RectTransform>();
-                    buttonRt.sizeDelta = new Vector2(widthPx / scale, heightPx / scale);
                     buttonRt.anchoredPosition = localPoint;
                     stationEntryButton.transform.SetAsLastSibling();
                     UIFactory.SetButtonLabel(stationEntryButton, Loc.T("规则", "Rules"));
