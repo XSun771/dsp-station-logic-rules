@@ -90,8 +90,9 @@ git push -u origin feature/my-new-rule-option
 ### 发布工作流（未来版本）
 
 1. 从最新的 `develop` 创建目标版本的发布分支，例如 `release/vX.Y.Z`。
-2. 在该分支更新版本号（`src/ModConfig.cs` 的 `ModInfo.VERSION`、
-   `manifest.json`、`README.md`）、更新 `CHANGELOG.md`。
+2. 在该分支更新版本号（`src/Persistence.cs` 的 `ModInfo.VERSION`、
+   `README.md`）、更新 `CHANGELOG.md`。Thunderstore 的 `manifest.json`、`icon.png`、
+   页面 README/CHANGELOG 和打包脚本维护在仓库外的发布资产目录，不提交到本仓库。
 3. 只做发布阻塞修复；每个修复都合并回 `develop`，避免遗漏。
 4. 完成构建和验证后，将发布分支合并到 `main`。
 5. 在 `main` 上创建版本 tag（例如 `vX.Y.Z`），再合并回 `develop`。
@@ -124,7 +125,9 @@ git push origin develop
 - 一个提交解决一个明确问题；不要混入无关格式化改动；
 - Pull Request 请填写：做什么、为什么、如何测试、影响的游戏版本；
 - 修改规则语义、配置格式、存档兼容性或界面交互时，同步更新中英文 README；
-- 不提交 `bin/`、`obj/`、`release/`、本地 `tools/`、日志、截图或其它构建产物；
+- 不提交 `bin/`、`obj/`、`release/`、本地 `tools/`、日志、测试截图或其它构建产物；
+  README 使用的文档截图放在 `docs/screenshots/`；
+- 不提交 Thunderstore 的 manifest、图标、页面文案或宣传物料；这些资产放在仓库外；
 - 不提交个人路径、私钥、令牌、存档数据或用户存档中的物流塔信息；
 - 发布前至少执行一次干净构建；涉及运行时的改动请启动游戏验证关键路径；
 - 如果当前版本尚未准备发布，请不要修改 `main` 上的版本号；把版本相关改动放在
@@ -228,8 +231,10 @@ Then open a Pull Request into `develop` on GitHub.
 
 1. Create a release branch for the target version from the latest `develop`, e.g.
    `release/vX.Y.Z`.
-2. Bump the version in `src/ModConfig.cs` (`ModInfo.VERSION`), `manifest.json` and
-   `README.md`; update `CHANGELOG.md`.
+2. Bump the version in `src/Persistence.cs` (`ModInfo.VERSION`) and `README.md`;
+   update `CHANGELOG.md`. The Thunderstore `manifest.json`, `icon.png`, page
+   README/CHANGELOG and packaging script live in release assets outside this
+   repository and are not committed here.
 3. Only release-blocking fixes; merge each fix back into `develop`.
 4. Build and validate, then merge the release branch into `main`.
 5. Tag `vX.Y.Z` on `main`, then merge `main`/`release` back into `develop`.
@@ -264,8 +269,11 @@ git push origin develop
 - PR descriptions should cover what/why/how tested and affected game version;
 - Update both Chinese and English README when changing rule semantics, config
   format, save compatibility or UI behavior;
-- Do not commit `bin/`, `obj/`, `release/`, local `tools/`, logs, screenshots or
-  other build artifacts;
+- Do not commit `bin/`, `obj/`, `release/`, local `tools/`, logs, test screenshots
+  or other build artifacts; README documentation screenshots belong in
+  `docs/screenshots/`;
+- Do not commit Thunderstore manifests, icons, page copy or promotional assets;
+  those live outside the repository;
 - Do not commit personal paths, private keys, tokens, save data or station data
   from user saves;
 - Run a clean build before release; for runtime changes, verify key paths in-game;

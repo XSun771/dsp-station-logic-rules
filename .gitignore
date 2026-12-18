@@ -4,6 +4,12 @@ obj/
 dist/
 release/
 
+# Release package metadata and promotional assets belong outside this repository.
+/manifest.json
+/icon.png
+/thunderstore/
+/promo/
+
 # Visual Studio / IDE
 .vs/
 *.suo

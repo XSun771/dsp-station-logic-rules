@@ -1,4 +1,4 @@
-# Station Logic Rules / 物流塔条件规则
+# 物流塔条件规则 / Station Logic Rules
 
 Version **1.0.4** · GUID `top.valiantxaiver.stationlogicrules`
 
@@ -6,37 +6,29 @@ Repository: <https://github.com/XSun771/dsp-station-logic-rules>
 
 Branch guide / 分支协作说明: [CONTRIBUTING.md](CONTRIBUTING.md)
 
-Current long-lived branches / 当前长期分支:
+为戴森球计划（DSP）编写的 BepInEx 5 模组：给行星/星际物流塔（PLS/ILS）编写带库存条件的规则。条件成立时，自动设置指定物料的本地/星际物流模式（供应 / 需求 / 仓储）；每条规则可以包含多个独立 IF 块。
 
-- `main` — stable and release-ready / 稳定分支（默认）
-- `develop` — integration branch for ongoing work / 集成分支
-- `release/v1.0.4` — release stabilization branch for v1.0.4 / v1.0.4 发布稳定分支
-- `release/v1.0.3` — preserved v1.0.3 release branch / 保留的 v1.0.3 发布分支
-- `release/v1.0.2` — preserved v1.0.2 release branch / 保留的 v1.0.2 发布分支
-- `release/v1.0.1` — preserved v1.0.1 release branch / 保留的 v1.0.1 发布分支
-- `release/v1.0.0` — preserved v1.0.0 release branch / 保留的 v1.0.0 发布分支
+在 DSP **0.10.35.29659** + BepInEx **5.4.23.3** 上测试；主要面向单人游戏，Nebula 多人没有专门适配。
 
-`main`, `develop` and `release/v1.0.4` carry v1.0.4; older release branches are
-preserved at their respective versions. No tag or GitHub Release has been created
-yet. See `CONTRIBUTING.md` for the full branch workflow.
-
-`main`、`develop` 和 `release/v1.0.4` 当前为 v1.0.4；旧 release 分支保留各自
-版本。尚未创建 tag 或 GitHub Release。完整协作流程见 `CONTRIBUTING.md`。
-
-A BepInEx 5 mod for Dyson Sphere Program that lets you write conditional rules for
-Planetary Logistics Stations (PLS) and Interstellar Logistics Stations (ILS).
-A rule can contain multiple independent IF blocks. When an IF block's conditions
-are true, the mod sets the selected item's local and/or remote logistics mode
-(Supply / Demand / Storage).
-
-Tested on Dyson Sphere Program **0.10.35.29659** with **BepInEx 5.4.23.3**.
-Designed for single-player; Nebula multiplayer is not specifically supported.
+![物流塔条件规则 v1.0.4 界面：按氢库存阈值设置星际仓储模式](docs/screenshots/hydrogen-overflow-rule.jpg)
 
 ---
 
 ## 中文说明
 
+### 为什么做这个 mod
+
+游戏进入中后期后，副产物氢会越来越多。为了不让氢堵住产线，我造了很多火电厂去烧氢；当时想的是，还有轨道采集器里的氢在供应，应该能处理得过来。
+
+但产线继续扩大后，本地产生的氢会持续增加，最后火电厂连本地氢都烧不完。这时需要打开星际物流站，把氢的「星际需求」改成「星际仓储」，不再继续向外发出氢需求。麻烦的是，这不是一次性的操作：产线、库存和烧氢速度都会变，手动来回切换很繁琐，也容易忘记。
+
+所以我做了这个模组：把「哪个物流塔、哪种物料、库存达到什么条件时，把本地/星际字段设成供应、需求还是仓储」写成规则，让游戏按当前库存自动执行。氢溢出只是最贴近我实际玩法的用例；同样的规则也适用于其他物料和任意 PLS/ILS。
+
+可以用两条 IF 和高、低两个阈值实现滞回切换：库存高时转为仓储，库存降下来后再恢复需求。上方截图展示了 v1.0.4 的规则界面。
+
 ### 安装
+
+通过 Thunderstore / 模组管理器安装时，依赖中的 BepInEx 5.4.17 会自动安装；本模组没有其他模组依赖。手动安装：
 
 1. 安装 **BepInEx 5**（本模组在 BepInEx 5.4.23.3 上验证）。
 2. 将 `StationLogicRules.dll` 复制到：
@@ -263,13 +255,15 @@ BepInEx\config\top.valiantxaiver.stationlogicrules\saves\<存档名>.stations.js
 ```
 src/                  C# 源码（含 UI 子目录）
 build.ps1             本地构建脚本
-manifest.json         BepInEx/Thunderstore 元数据
-icon.png              模组图标
+docs/screenshots/     README 使用的文档截图
+docs/plans/           开发和修复记录
 README.md             本说明
 CONTRIBUTING.md       分支模型与协作流程
 CHANGELOG.md          版本记录
 LICENSE               MIT 许可证
 ```
+
+Thunderstore 的 manifest、图标、页面 README/CHANGELOG 和打包脚本由维护者在仓库外的发布资产中保存，不提交到本仓库。
 
 分支用途摘要：
 
@@ -299,11 +293,46 @@ LICENSE               MIT 许可证
 
 输出位于 `bin\StationLogicRules.dll`（`bin/` 已在 `.gitignore` 中忽略，不提交构建产物）。
 
+**开发说明**：本项目的代码和文档在 AI 协助下完成，并经过游戏内验证。
+
 ---
 
 ## English
 
+A BepInEx 5 mod for Dyson Sphere Program that lets you write conditional rules for
+Planetary Logistics Stations (PLS) and Interstellar Logistics Stations (ILS).
+A rule can contain multiple independent IF blocks. When an IF block's conditions
+are true, the mod sets the selected item's local and/or remote logistics mode
+(Supply / Demand / Storage).
+
+Tested on Dyson Sphere Program **0.10.35.29659** with **BepInEx 5.4.23.3**.
+Designed for single-player; Nebula multiplayer is not specifically supported.
+
+### Why this mod exists
+
+In the mid game, byproduct hydrogen kept piling up. I built a lot of thermal power
+plants to burn it and assumed the hydrogen supplied by orbital collectors would
+keep things manageable. But as my production lines kept expanding, local hydrogen
+output kept rising until the thermal plants could no longer burn even the locally
+produced hydrogen. The fix was to open an Interstellar Logistics Station (ILS) and
+change hydrogen from "interstellar demand" to "interstellar storage", so it would
+stop demanding more hydrogen.
+
+That switch is not something you do once: production, station stock and burn rates
+change, so doing it manually is repetitive and easy to forget. This mod turns it
+into a rule: if a station and item meet stock conditions, set the item's local
+and/or remote mode to Supply, Demand or Storage. Hydrogen overflow is just the
+use case closest to my own play; the same rules work for other items and any
+PLS/ILS.
+
+Two IF blocks with high and low thresholds can provide hysteresis: switch to
+storage when stock is high, and back to demand after it falls. The screenshot above
+shows the v1.0.4 rule editor.
+
 ### Installation
+
+When installed from Thunderstore, the BepInEx 5.4.17 dependency is installed
+automatically; this mod has no other mod dependencies. For a manual install:
 
 1. Install **BepInEx 5** (tested with 5.4.23.3).
 2. Copy `StationLogicRules.dll` to:
@@ -568,13 +597,17 @@ Repository layout:
 ```
 src/                  C# source (UI code in src/UI)
 build.ps1             local build script
-manifest.json         BepInEx/Thunderstore metadata
-icon.png              mod icon
+docs/screenshots/     README documentation screenshots
+docs/plans/           development and fix notes
 README.md             this document
 CONTRIBUTING.md       branch model and collaboration process
 CHANGELOG.md          version history
 LICENSE               MIT license
 ```
+
+The Thunderstore manifest, icon, page README/CHANGELOG and packaging script are
+kept by the maintainer outside this repository as release assets; they are not
+committed here.
 
 Branch summary:
 
@@ -610,3 +643,6 @@ Requirements:
 
 The output is `bin\StationLogicRules.dll` (`bin/` is ignored by `.gitignore`;
 build artifacts should not be committed).
+
+**Development note:** this project's code and documentation were produced with AI
+assistance and validated in-game.
